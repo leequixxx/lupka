@@ -24,7 +24,7 @@ enum VisionOCRError: LocalizedError {
 struct VisionTextRecognizer: TextRecognizing {
     private let performer: any VisionRequestPerforming
 
-    init(performer: any VisionRequestPerforming) {
+    init(performer: any VisionRequestPerforming = SystemVisionRequestPerformer()) {
         self.performer = performer
     }
 
