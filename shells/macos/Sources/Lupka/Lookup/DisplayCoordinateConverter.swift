@@ -35,4 +35,25 @@ struct DisplayCoordinateConverter {
             y: displayFrame.minY + point.y * displayFrame.height / imageSize.height
         )
     }
+
+    func imageRect(fromVisionNormalizedRect rect: CGRect) -> CGRect {
+        // Vision normalizes both axes and measures Y upward; captured images use pixels with Y downward.
+        CGRect(
+            x: rect.minX * imageSize.width,
+            y: (1 - rect.maxY) * imageSize.height,
+            width: rect.width * imageSize.width,
+            height: rect.height * imageSize.height
+        )
+    }
+
+    func desktopRect(forImageRect rect: CGRect) -> CGRect {
+        // Scale the rectangle into CG points and locate its origin in the global display frame.
+        let origin = desktopPoint(forImagePoint: rect.origin)
+        return CGRect(
+            x: origin.x,
+            y: origin.y,
+            width: rect.width * displayFrame.width / imageSize.width,
+            height: rect.height * displayFrame.height / imageSize.height
+        )
+    }
 }

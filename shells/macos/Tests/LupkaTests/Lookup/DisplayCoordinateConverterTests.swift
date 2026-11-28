@@ -66,3 +66,45 @@ func imagePointRejectsPointOutsideDisplay() {
 
     #expect(converter.imagePoint(forDesktopPoint: CGPoint(x: -1, y: 100)) == nil)
 }
+
+@Test
+func visionRectangleConvertsToRetinaImagePixels() {
+    let converter = DisplayCoordinateConverter(
+        displayFrame: CGRect(x: 0, y: 0, width: 1_440, height: 900),
+        imageSize: CGSize(width: 2_880, height: 1_800)
+    )
+    let visionRect = CGRect(x: 0.25, y: 0.2, width: 0.5, height: 0.1)
+
+    #expect(
+        converter.imageRect(fromVisionNormalizedRect: visionRect)
+            == CGRect(x: 720, y: 1_260, width: 1_440, height: 180)
+    )
+}
+
+@Test
+func visionRectangleConvertsToNonRetinaImagePixels() {
+    let converter = DisplayCoordinateConverter(
+        displayFrame: CGRect(x: -1_280, y: 0, width: 1_280, height: 1_024),
+        imageSize: CGSize(width: 1_280, height: 1_024)
+    )
+    let visionRect = CGRect(x: 0.125, y: 0.625, width: 0.25, height: 0.125)
+
+    #expect(
+        converter.imageRect(fromVisionNormalizedRect: visionRect)
+            == CGRect(x: 160, y: 256, width: 320, height: 128)
+    )
+}
+
+@Test
+func imageRectangleConvertsToGlobalDisplayCoordinates() {
+    let converter = DisplayCoordinateConverter(
+        displayFrame: CGRect(x: -1_440, y: -900, width: 1_440, height: 900),
+        imageSize: CGSize(width: 2_880, height: 1_800)
+    )
+    let imageRect = CGRect(x: 720, y: 450, width: 1_440, height: 900)
+
+    #expect(
+        converter.desktopRect(forImageRect: imageRect)
+            == CGRect(x: -1_080, y: -675, width: 720, height: 450)
+    )
+}
