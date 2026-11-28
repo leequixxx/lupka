@@ -63,7 +63,7 @@ See [ADR-0002: Rust core and native shells](docs/adr/0002-rust-core-and-native-s
 
 ## Project status
 
-Early development. The macOS shell can register **Control–Option–Space** and capture all available displays through ScreenCaptureKit on macOS 14 or later. OCR, translation, popups, and backlog saving are not implemented yet. There is no stable release or installation path. Expect the design and implementation to change.
+Early development. The macOS shell can register **Control–Option–Space** and capture all available displays through ScreenCaptureKit on macOS 14 or later. The Apple Vision OCR service is implemented but is not connected to the hotkey lookup flow yet. Translation, popups, and backlog saving are not implemented yet. There is no stable release or installation path. Expect the design and implementation to change.
 
 ## Running the macOS bootstrap
 

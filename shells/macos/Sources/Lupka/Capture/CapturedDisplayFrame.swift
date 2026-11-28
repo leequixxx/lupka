@@ -5,7 +5,7 @@ struct DisplayGeometry: Equatable {
     let displayFrame: CGRect
 }
 
-struct CapturedDisplayFrame {
+struct CapturedDisplayFrame: Sendable {
     let image: CGImage
     let displayID: CGDirectDisplayID
     let displayFrame: CGRect
