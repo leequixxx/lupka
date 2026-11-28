@@ -17,6 +17,13 @@ func visionRequestUsesAccurateRecognitionAndLanguageCorrection() {
 }
 
 @Test
+func systemVisionReportsSupportedRecognitionLanguages() throws {
+    let languages = try SystemVisionRequestPerformer().supportedRecognitionLanguages()
+
+    #expect(!languages.isEmpty)
+}
+
+@Test
 func recognizedWordsUseIndividualCandidateRanges() throws {
     let boxes = [
         NSRange(location: 0, length: 5): CGRect(x: 0.05, y: 0.5, width: 0.2, height: 0.1),
