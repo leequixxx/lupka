@@ -17,34 +17,23 @@ struct LookupCapture {
     }
 
     func imagePoint(forDesktopPoint point: CGPoint, displayID: CGDirectDisplayID) -> CGPoint? {
-        guard let display = displays.first(where: { $0.displayID == displayID }),
-            display.displayFrame.contains(point)
-        else {
-            return nil
-        }
-
-        // Global CG points are converted to this display's local image pixels, both from the top left.
-        let pointInDisplay = CGPoint(
-            x: point.x - display.displayFrame.minX,
-            y: point.y - display.displayFrame.minY
-        )
-        return CGPoint(
-            x: pointInDisplay.x * CGFloat(display.image.width) / display.displayFrame.width,
-            y: pointInDisplay.y * CGFloat(display.image.height) / display.displayFrame.height
-        )
+        coordinateConverter(for: displayID)?.imagePoint(forDesktopPoint: point)
     }
 
     func desktopPoint(forImagePoint point: CGPoint, displayID: CGDirectDisplayID) -> CGPoint? {
+        coordinateConverter(for: displayID)?.desktopPoint(forImagePoint: point)
+    }
+
+    private func coordinateConverter(for displayID: CGDirectDisplayID) -> DisplayCoordinateConverter? {
         guard let display = displays.first(where: { $0.displayID == displayID }) else {
             return nil
         }
-
-        // Image pixels are converted back to global CG points using the captured display frame.
-        return CGPoint(
-            x: display.displayFrame.minX
-                + point.x * display.displayFrame.width / CGFloat(display.image.width),
-            y: display.displayFrame.minY
-                + point.y * display.displayFrame.height / CGFloat(display.image.height)
+        return DisplayCoordinateConverter(
+            displayFrame: display.displayFrame,
+            imageSize: CGSize(
+                width: CGFloat(display.image.width),
+                height: CGFloat(display.image.height)
+            )
         )
     }
 }

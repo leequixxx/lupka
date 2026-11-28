@@ -5,11 +5,11 @@ import Testing
 
 @Test @MainActor
 func appKitPointerConvertsToTopLeftCoordinates() {
-    let primaryDisplayPoint = PointerLocator.coreGraphicsPoint(
+    let primaryDisplayPoint = DisplayCoordinateConverter.coreGraphicsPoint(
         fromAppKitPoint: CGPoint(x: 100, y: 100),
         primaryScreenHeight: 1_080
     )
-    let displayAbovePoint = PointerLocator.coreGraphicsPoint(
+    let displayAbovePoint = DisplayCoordinateConverter.coreGraphicsPoint(
         fromAppKitPoint: CGPoint(x: 100, y: 1_200),
         primaryScreenHeight: 1_080
     )
