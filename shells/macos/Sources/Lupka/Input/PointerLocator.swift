@@ -33,19 +33,11 @@ final class PointerLocator: PointerLocating {
         }
 
         return PointerSnapshot(
-            position: Self.coreGraphicsPoint(
+            position: DisplayCoordinateConverter.coreGraphicsPoint(
                 fromAppKitPoint: appKitPointer,
                 primaryScreenHeight: primaryScreen.frame.height
             ),
             displayID: displayID
         )
-    }
-
-    static func coreGraphicsPoint(
-        fromAppKitPoint point: NSPoint,
-        primaryScreenHeight: CGFloat
-    ) -> CGPoint {
-        // AppKit measures Y upward from the primary display; CG and ScreenCaptureKit measure it downward.
-        CGPoint(x: point.x, y: primaryScreenHeight - point.y)
     }
 }
