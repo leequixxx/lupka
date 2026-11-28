@@ -108,3 +108,26 @@ func imageRectangleConvertsToGlobalDisplayCoordinates() {
             == CGRect(x: -1_080, y: -675, width: 720, height: 450)
     )
 }
+
+@Test
+func independentHorizontalAndVerticalScalesApplyToAllConversions() {
+    let converter = DisplayCoordinateConverter(
+        displayFrame: CGRect(x: 10, y: 20, width: 1_000, height: 500),
+        imageSize: CGSize(width: 2_000, height: 1_500)
+    )
+    let desktopPoint = CGPoint(x: 110, y: 70)
+    let imagePoint = CGPoint(x: 200, y: 150)
+
+    #expect(converter.imagePoint(forDesktopPoint: desktopPoint) == imagePoint)
+    #expect(converter.desktopPoint(forImagePoint: imagePoint) == desktopPoint)
+    #expect(
+        converter.imageRect(
+            fromVisionNormalizedRect: CGRect(x: 0.125, y: 0.25, width: 0.25, height: 0.5)
+        ) == CGRect(x: 250, y: 375, width: 500, height: 750)
+    )
+    #expect(
+        converter.desktopRect(
+            forImageRect: CGRect(x: 200, y: 150, width: 600, height: 600)
+        ) == CGRect(x: 110, y: 70, width: 300, height: 200)
+    )
+}
