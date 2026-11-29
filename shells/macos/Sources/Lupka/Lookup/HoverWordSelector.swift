@@ -1,0 +1,139 @@
+import CoreGraphics
+
+struct WordSelection: Equatable {
+    let target: RecognizedWord
+    let sourceLine: String
+}
+
+struct HoverWordSelector {
+    private let hitTolerance: CGFloat = 3
+    private let nearestWordTolerance: CGFloat = 14
+
+    func select(words: [RecognizedWord], in capture: LookupCapture) -> WordSelection? {
+        guard let pointer = capture.pointerInImage else {
+            return nil
+        }
+
+        let candidates = words.indices
+            .map { Candidate(word: words[$0], index: $0) }
+            .filter { $0.word.displayID == capture.pointerDisplayID }
+        let directHit = candidates
+            .filter { containsWithTolerance(pointer, $0.word.boundingBox) }
+            .min(by: isInReadingOrder)
+        let target: Candidate?
+        if let directHit {
+            target = directHit
+        } else {
+            target = candidates
+                .map { ($0, squaredDistance(from: pointer, to: $0.word.boundingBox)) }
+                .filter { $0.1 <= nearestWordTolerance * nearestWordTolerance }
+                .min { lhs, rhs in
+                    if lhs.1 != rhs.1 {
+                        return lhs.1 < rhs.1
+                    }
+                    return isInReadingOrder(lhs.0, rhs.0)
+                }?.0
+        }
+
+        guard let target,
+              let sourceLine = sourceLine(for: target.word, words: words, capture: capture) else {
+            return nil
+        }
+        return WordSelection(target: target.word, sourceLine: sourceLine)
+    }
+
+    private func sourceLine(
+        for target: RecognizedWord,
+        words: [RecognizedWord],
+        capture: LookupCapture
+    ) -> String? {
+        guard let targetRect = capture.desktopRect(
+            forImageRect: target.boundingBox,
+            displayID: target.displayID
+        )?.standardized else {
+            return nil
+        }
+        let verticalBand = targetRect.insetBy(dx: 0, dy: -targetRect.height * 0.6)
+
+        return words.indices
+            .compactMap { index -> GlobalWord? in
+                let word = words[index]
+                guard let rect = capture.desktopRect(
+                    forImageRect: word.boundingBox,
+                    displayID: word.displayID
+                )?.standardized else {
+                    return nil
+                }
+                return GlobalWord(
+                    candidate: Candidate(word: word, index: index),
+                    rect: rect
+                )
+            }
+            .filter {
+                $0.rect.maxY >= verticalBand.minY && $0.rect.minY <= verticalBand.maxY
+            }
+            .sorted(by: isInGlobalReadingOrder)
+            .map(\.candidate.word.text)
+            .joined(separator: " ")
+    }
+
+    private func isInGlobalReadingOrder(_ lhs: GlobalWord, _ rhs: GlobalWord) -> Bool {
+        if lhs.rect.minX != rhs.rect.minX {
+            return lhs.rect.minX < rhs.rect.minX
+        }
+        if lhs.rect.minY != rhs.rect.minY {
+            return lhs.rect.minY < rhs.rect.minY
+        }
+        if lhs.rect.maxX != rhs.rect.maxX {
+            return lhs.rect.maxX < rhs.rect.maxX
+        }
+        if lhs.rect.maxY != rhs.rect.maxY {
+            return lhs.rect.maxY < rhs.rect.maxY
+        }
+        return isInReadingOrder(lhs.candidate, rhs.candidate)
+    }
+
+    private func containsWithTolerance(_ point: CGPoint, _ rect: CGRect) -> Bool {
+        let expandedRect = rect.standardized.insetBy(dx: -hitTolerance, dy: -hitTolerance)
+        return point.x >= expandedRect.minX && point.x <= expandedRect.maxX
+            && point.y >= expandedRect.minY && point.y <= expandedRect.maxY
+    }
+
+    private func squaredDistance(from point: CGPoint, to rect: CGRect) -> CGFloat {
+        let rect = rect.standardized
+        let dx = max(0, rect.minX - point.x, point.x - rect.maxX)
+        let dy = max(0, rect.minY - point.y, point.y - rect.maxY)
+        return dx * dx + dy * dy
+    }
+
+    private func isInReadingOrder(_ lhs: Candidate, _ rhs: Candidate) -> Bool {
+        let lhsRect = lhs.word.boundingBox.standardized
+        let rhsRect = rhs.word.boundingBox.standardized
+        if lhsRect.minY != rhsRect.minY {
+            return lhsRect.minY < rhsRect.minY
+        }
+        if lhsRect.minX != rhsRect.minX {
+            return lhsRect.minX < rhsRect.minX
+        }
+        if lhsRect.maxY != rhsRect.maxY {
+            return lhsRect.maxY < rhsRect.maxY
+        }
+        if lhsRect.maxX != rhsRect.maxX {
+            return lhsRect.maxX < rhsRect.maxX
+        }
+        if lhs.word.text != rhs.word.text {
+            return lhs.word.text < rhs.word.text
+        }
+        return lhs.index < rhs.index
+    }
+}
+
+private struct Candidate {
+    let word: RecognizedWord
+    let index: Int
+}
+
+private struct GlobalWord {
+    let candidate: Candidate
+    let rect: CGRect
+}
