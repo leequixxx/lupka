@@ -22,8 +22,8 @@ final class StubCapturer: ScreenCapturing {
 final class StubPointerLocator: PointerLocating {
     private let snapshot: PointerSnapshot
 
-    init(displayID: CGDirectDisplayID) {
-        snapshot = PointerSnapshot(position: CGPoint(x: 0.5, y: 0.5), displayID: displayID)
+    init(displayID: CGDirectDisplayID, position: CGPoint = CGPoint(x: 0.5, y: 0.5)) {
+        snapshot = PointerSnapshot(position: position, displayID: displayID)
     }
 
     func pointer() throws -> PointerSnapshot {
@@ -35,7 +35,7 @@ final class StubPointerLocator: PointerLocating {
 final class RecordingLookupFlow: LookupFlow {
     private(set) var captures: [LookupCapture] = []
 
-    func lookup(_ capture: LookupCapture) async {
+    func lookup(_ capture: LookupCapture) async throws {
         captures.append(capture)
     }
 }

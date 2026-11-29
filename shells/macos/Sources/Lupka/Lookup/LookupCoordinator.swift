@@ -2,7 +2,7 @@ import Foundation
 
 @MainActor
 protocol LookupFlow {
-    func lookup(_ capture: LookupCapture) async
+    func lookup(_ capture: LookupCapture) async throws
 }
 
 @MainActor
@@ -43,7 +43,7 @@ final class LookupCoordinator {
                 pointer: pointer.position,
                 pointerDisplayID: pointer.displayID
             )
-            await lookupFlow.lookup(capture)
+            try await lookupFlow.lookup(capture)
         } catch {
             onError(error)
         }

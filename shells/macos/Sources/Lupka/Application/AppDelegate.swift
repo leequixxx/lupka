@@ -20,7 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         do {
             try hotKey.start()
-            writeToConsole("Lupka is running. Press \(HotKeyDefinition.default.displayName) to capture.")
+            writeToConsole("Lupka is running. Press \(HotKeyDefinition.default.displayName) to look up a word.")
         } catch {
             onError(error)
         }
