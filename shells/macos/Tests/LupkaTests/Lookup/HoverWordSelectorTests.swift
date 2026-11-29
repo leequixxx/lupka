@@ -125,6 +125,99 @@ func selectorOnlyHitTestsWordsOnPointerDisplay() throws {
     #expect(HoverWordSelector().select(words: [word], in: capture) == nil)
 }
 
+@Test
+func selectorBuildsLeftToRightContextWithinTargetVerticalBand() throws {
+    let target = RecognizedWord(
+        text: "target",
+        boundingBox: CGRect(x: 40, y: 40, width: 20, height: 10),
+        displayID: 1
+    )
+    let words = [
+        RecognizedWord(
+            text: "after",
+            boundingBox: CGRect(x: 70, y: 48, width: 20, height: 20),
+            displayID: 1
+        ),
+        RecognizedWord(
+            text: "below",
+            boundingBox: CGRect(x: 5, y: 56.1, width: 20, height: 10),
+            displayID: 1
+        ),
+        target,
+        RecognizedWord(
+            text: "above",
+            boundingBox: CGRect(x: 5, y: 27.9, width: 20, height: 6),
+            displayID: 1
+        ),
+        RecognizedWord(
+            text: "before",
+            boundingBox: CGRect(x: 5, y: 42, width: 20, height: 10),
+            displayID: 1
+        ),
+    ]
+
+    let selection = HoverWordSelector().select(
+        words: words,
+        in: try makeHoverCapture(pointer: CGPoint(x: 45, y: 45))
+    )
+
+    #expect(selection?.target == target)
+    #expect(selection?.sourceLine == "before target after")
+}
+
+@Test
+func selectorJoinsCrossDisplayContextUsingGlobalCoordinatesAndPixelScales() throws {
+    let capture = LookupCapture(
+        displays: [
+            CapturedDisplayFrame(
+                image: try makeImage(width: 200, height: 200),
+                displayID: 1,
+                displayFrame: CGRect(x: 0, y: 0, width: 100, height: 100)
+            ),
+            CapturedDisplayFrame(
+                image: try makeImage(width: 100, height: 200),
+                displayID: 2,
+                displayFrame: CGRect(x: -100, y: -20, width: 100, height: 100)
+            ),
+            CapturedDisplayFrame(
+                image: try makeImage(width: 100, height: 100),
+                displayID: 3,
+                displayFrame: CGRect(x: 100, y: 20, width: 200, height: 100)
+            ),
+        ],
+        pointer: CGPoint(x: 60, y: 55),
+        pointerDisplayID: 1
+    )
+    let target = RecognizedWord(
+        text: "target",
+        boundingBox: CGRect(x: 100, y: 100, width: 40, height: 20),
+        displayID: 1
+    )
+    let words = [
+        RecognizedWord(
+            text: "right",
+            boundingBox: CGRect(x: 0, y: 30, width: 40, height: 10),
+            displayID: 3
+        ),
+        target,
+        RecognizedWord(
+            text: "unrelated",
+            boundingBox: CGRect(x: 0, y: 50, width: 40, height: 10),
+            displayID: 3
+        ),
+        RecognizedWord(
+            text: "left",
+            boundingBox: CGRect(x: 70, y: 140, width: 20, height: 20),
+            displayID: 2
+        ),
+    ]
+
+    let selection = HoverWordSelector().select(words: words, in: capture)
+
+    #expect(selection?.target == target)
+    #expect(selection?.sourceLine == "left target right")
+}
+
 private func makeHoverCapture(pointer: CGPoint) throws -> LookupCapture {
     LookupCapture(
         displays: [

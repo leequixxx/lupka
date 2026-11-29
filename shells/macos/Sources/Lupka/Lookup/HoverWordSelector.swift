@@ -35,10 +35,62 @@ struct HoverWordSelector {
                 }?.0
         }
 
-        guard let target else {
+        guard let target,
+              let sourceLine = sourceLine(for: target.word, words: words, capture: capture) else {
             return nil
         }
-        return WordSelection(target: target.word, sourceLine: target.word.text)
+        return WordSelection(target: target.word, sourceLine: sourceLine)
+    }
+
+    private func sourceLine(
+        for target: RecognizedWord,
+        words: [RecognizedWord],
+        capture: LookupCapture
+    ) -> String? {
+        guard let targetRect = capture.desktopRect(
+            forImageRect: target.boundingBox,
+            displayID: target.displayID
+        )?.standardized else {
+            return nil
+        }
+        let verticalBand = targetRect.insetBy(dx: 0, dy: -targetRect.height * 0.6)
+
+        return words.indices
+            .compactMap { index -> GlobalWord? in
+                let word = words[index]
+                guard let rect = capture.desktopRect(
+                    forImageRect: word.boundingBox,
+                    displayID: word.displayID
+                )?.standardized else {
+                    return nil
+                }
+                return GlobalWord(
+                    candidate: Candidate(word: word, index: index),
+                    rect: rect
+                )
+            }
+            .filter {
+                $0.rect.maxY >= verticalBand.minY && $0.rect.minY <= verticalBand.maxY
+            }
+            .sorted(by: isInGlobalReadingOrder)
+            .map(\.candidate.word.text)
+            .joined(separator: " ")
+    }
+
+    private func isInGlobalReadingOrder(_ lhs: GlobalWord, _ rhs: GlobalWord) -> Bool {
+        if lhs.rect.minX != rhs.rect.minX {
+            return lhs.rect.minX < rhs.rect.minX
+        }
+        if lhs.rect.minY != rhs.rect.minY {
+            return lhs.rect.minY < rhs.rect.minY
+        }
+        if lhs.rect.maxX != rhs.rect.maxX {
+            return lhs.rect.maxX < rhs.rect.maxX
+        }
+        if lhs.rect.maxY != rhs.rect.maxY {
+            return lhs.rect.maxY < rhs.rect.maxY
+        }
+        return isInReadingOrder(lhs.candidate, rhs.candidate)
     }
 
     private func containsWithTolerance(_ point: CGPoint, _ rect: CGRect) -> Bool {
@@ -79,4 +131,9 @@ struct HoverWordSelector {
 private struct Candidate {
     let word: RecognizedWord
     let index: Int
+}
+
+private struct GlobalWord {
+    let candidate: Candidate
+    let rect: CGRect
 }

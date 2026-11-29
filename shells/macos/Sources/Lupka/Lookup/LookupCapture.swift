@@ -24,6 +24,10 @@ struct LookupCapture {
         coordinateConverter(for: displayID)?.desktopPoint(forImagePoint: point)
     }
 
+    func desktopRect(forImageRect rect: CGRect, displayID: CGDirectDisplayID) -> CGRect? {
+        coordinateConverter(for: displayID)?.desktopRect(forImageRect: rect)
+    }
+
     private func coordinateConverter(for displayID: CGDirectDisplayID) -> DisplayCoordinateConverter? {
         guard let display = displays.first(where: { $0.displayID == displayID }) else {
             return nil
