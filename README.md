@@ -63,13 +63,13 @@ See [ADR-0002: Rust core and native shells](docs/adr/0002-rust-core-and-native-s
 
 ## Project status
 
-Early development. The macOS shell can register **Control–Option–Space** and capture all available displays through ScreenCaptureKit on macOS 14 or later. The Apple Vision OCR service is implemented but is not connected to the hotkey lookup flow yet. Translation, popups, and backlog saving are not implemented yet. There is no stable release or installation path. Expect the design and implementation to change.
+Early development. On macOS 14 or later, **Control–Option–Space** captures all available displays through ScreenCaptureKit, runs on-device Apple Vision OCR, and selects the word and source line under the pointer. The bootstrap uses `en-US` OCR languages until profile management is implemented. Translation, popups, and backlog saving are not implemented yet. There is no stable release or installation path. Expect the design and implementation to change.
 
 ## Running the macOS bootstrap
 
 Run `make run`, then press **Control–Option–Space**. Lupka requests only Screen Recording permission for capture; the Carbon hotkey does not request Accessibility permission. If you start Lupka from a terminal, macOS attributes the permission to that terminal application. Enable it in **System Settings → Privacy & Security → Screen Recording** and restart Lupka after changing the setting.
 
-The current bootstrap logs metadata for each captured display and passes the multi-display frame set into the lookup coordinator. It does not save screenshots or perform OCR yet.
+The current shell passes the multi-display frame set through on-device OCR and hover word/context selection. The structured result goes to an in-memory handler for subsequent popup integration; it is not displayed, logged, or retained yet. Screenshots and recognized text are not persisted.
 
 Feedback, issues, and pull requests are welcome. For architectural changes, start with the [ADR template](docs/adr/0000-template.md) rather than quietly rewriting the world.
 
