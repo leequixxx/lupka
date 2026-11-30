@@ -249,6 +249,11 @@ RustBuffer uniffi_lupka_core_fn_func_core_info(RustCallStatus *_Nonnull out_stat
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_TRANSLATE_WITH_OPENAI
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_TRANSLATE_WITH_OPENAI
+RustBuffer uniffi_lupka_core_fn_func_translate_with_openai(RustBuffer config, RustBuffer request, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_FFI_LUPKA_CORE_RUSTBUFFER_ALLOC
 #define UNIFFI_FFIDEF_FFI_LUPKA_CORE_RUSTBUFFER_ALLOC
 RustBuffer ffi_lupka_core_rustbuffer_alloc(uint64_t size, RustCallStatus *_Nonnull out_status
@@ -512,6 +517,12 @@ void ffi_lupka_core_rust_future_complete_void(uint64_t handle, RustCallStatus *_
 #ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_CORE_INFO
 #define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_CORE_INFO
 uint16_t uniffi_lupka_core_checksum_func_core_info(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_TRANSLATE_WITH_OPENAI
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_TRANSLATE_WITH_OPENAI
+uint16_t uniffi_lupka_core_checksum_func_translate_with_openai(void
     
 );
 #endif

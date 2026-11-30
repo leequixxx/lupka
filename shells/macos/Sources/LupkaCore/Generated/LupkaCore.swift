@@ -487,6 +487,22 @@ fileprivate final class UniffiHandleMap<T>: @unchecked Sendable {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterUInt16: FfiConverterPrimitive {
+    typealias FfiType = UInt16
+    typealias SwiftType = UInt16
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt16 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterString: FfiConverter {
     typealias SwiftType = String
     typealias FfiType = RustBuffer
@@ -583,10 +599,306 @@ public func FfiConverterTypeCoreInfo_lift(_ buf: RustBuffer) throws -> CoreInfo 
 @Sendable public func FfiConverterTypeCoreInfo_lower(_ value: CoreInfo) -> RustBuffer {
     return FfiConverterTypeCoreInfo.lower(value)
 }
+
+
+public struct OpenAiProviderConfig: Equatable, Hashable {
+    public let baseUrl: String
+    public let apiKey: String
+    public let model: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(baseUrl: String, apiKey: String, model: String) {
+        self.baseUrl = baseUrl
+        self.apiKey = apiKey
+        self.model = model
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension OpenAiProviderConfig: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeOpenAIProviderConfig: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> OpenAiProviderConfig {
+        return
+            try OpenAiProviderConfig(
+                baseUrl: FfiConverterString.read(from: &buf), 
+                apiKey: FfiConverterString.read(from: &buf), 
+                model: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: OpenAiProviderConfig, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.baseUrl, into: &buf)
+        FfiConverterString.write(value.apiKey, into: &buf)
+        FfiConverterString.write(value.model, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeOpenAIProviderConfig_lift(_ buf: RustBuffer) throws -> OpenAiProviderConfig {
+    return try FfiConverterTypeOpenAIProviderConfig.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeOpenAIProviderConfig_lower(_ value: OpenAiProviderConfig) -> RustBuffer {
+    return FfiConverterTypeOpenAIProviderConfig.lower(value)
+}
+
+
+public struct Translation: Equatable, Hashable {
+    public let lemma: String
+    public let translation: String
+    public let partOfSpeech: String
+    public let note: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(lemma: String, translation: String, partOfSpeech: String, note: String) {
+        self.lemma = lemma
+        self.translation = translation
+        self.partOfSpeech = partOfSpeech
+        self.note = note
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension Translation: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTranslation: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Translation {
+        return
+            try Translation(
+                lemma: FfiConverterString.read(from: &buf), 
+                translation: FfiConverterString.read(from: &buf), 
+                partOfSpeech: FfiConverterString.read(from: &buf), 
+                note: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: Translation, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.lemma, into: &buf)
+        FfiConverterString.write(value.translation, into: &buf)
+        FfiConverterString.write(value.partOfSpeech, into: &buf)
+        FfiConverterString.write(value.note, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTranslation_lift(_ buf: RustBuffer) throws -> Translation {
+    return try FfiConverterTypeTranslation.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeTranslation_lower(_ value: Translation) -> RustBuffer {
+    return FfiConverterTypeTranslation.lower(value)
+}
+
+
+public struct TranslationRequest: Equatable, Hashable {
+    public let word: String
+    public let context: String
+    public let source: String
+    public let target: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(word: String, context: String, source: String, target: String) {
+        self.word = word
+        self.context = context
+        self.source = source
+        self.target = target
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension TranslationRequest: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTranslationRequest: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TranslationRequest {
+        return
+            try TranslationRequest(
+                word: FfiConverterString.read(from: &buf), 
+                context: FfiConverterString.read(from: &buf), 
+                source: FfiConverterString.read(from: &buf), 
+                target: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TranslationRequest, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.word, into: &buf)
+        FfiConverterString.write(value.context, into: &buf)
+        FfiConverterString.write(value.source, into: &buf)
+        FfiConverterString.write(value.target, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTranslationRequest_lift(_ buf: RustBuffer) throws -> TranslationRequest {
+    return try FfiConverterTypeTranslationRequest.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeTranslationRequest_lower(_ value: TranslationRequest) -> RustBuffer {
+    return FfiConverterTypeTranslationRequest.lower(value)
+}
+
+
+public 
+enum TranslationError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
+
+    
+    
+    case InvalidConfiguration(String
+    )
+    case RequestFailed(String
+    )
+    case HttpStatus(UInt16
+    )
+    case InvalidResponse(String
+    )
+
+    
+
+    
+
+    
+    public var errorDescription: String? {
+        String(reflecting: self)
+    }
+    
+}
+
+#if compiler(>=6)
+extension TranslationError: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTranslationError: FfiConverterRustBuffer {
+    typealias SwiftType = TranslationError
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TranslationError {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+
+        
+
+        
+        case 1: return .InvalidConfiguration(
+            try FfiConverterString.read(from: &buf)
+            )
+        case 2: return .RequestFailed(
+            try FfiConverterString.read(from: &buf)
+            )
+        case 3: return .HttpStatus(
+            try FfiConverterUInt16.read(from: &buf)
+            )
+        case 4: return .InvalidResponse(
+            try FfiConverterString.read(from: &buf)
+            )
+
+         default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: TranslationError, into buf: inout [UInt8]) {
+        switch value {
+
+        
+
+        
+        
+        case let .InvalidConfiguration(v1):
+            writeInt(&buf, Int32(1))
+            FfiConverterString.write(v1, into: &buf)
+            
+        
+        case let .RequestFailed(v1):
+            writeInt(&buf, Int32(2))
+            FfiConverterString.write(v1, into: &buf)
+            
+        
+        case let .HttpStatus(v1):
+            writeInt(&buf, Int32(3))
+            FfiConverterUInt16.write(v1, into: &buf)
+            
+        
+        case let .InvalidResponse(v1):
+            writeInt(&buf, Int32(4))
+            FfiConverterString.write(v1, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTranslationError_lift(_ buf: RustBuffer) throws -> TranslationError {
+    return try FfiConverterTypeTranslationError.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeTranslationError_lower(_ value: TranslationError) -> RustBuffer {
+    return FfiConverterTypeTranslationError.lower(value)
+}
 public func coreInfo() -> CoreInfo  {
     return try!  FfiConverterTypeCoreInfo_lift(try! rustCall() {
         uniffiCallStatus in
     uniffi_lupka_core_fn_func_core_info(uniffiCallStatus
+    )
+})
+}
+public func translateWithOpenai(config: OpenAiProviderConfig, request: TranslationRequest)throws  -> Translation  {
+    return try  FfiConverterTypeTranslation_lift(try rustCallWithError(FfiConverterTypeTranslationError_lift) {
+        uniffiCallStatus in
+    uniffi_lupka_core_fn_func_translate_with_openai(
+        FfiConverterTypeOpenAIProviderConfig_lower(config),
+        FfiConverterTypeTranslationRequest_lower(request),uniffiCallStatus
     )
 })
 }
@@ -607,6 +919,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.contractVersionMismatch
     }
     if (uniffi_lupka_core_checksum_func_core_info() != 61663) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_lupka_core_checksum_func_translate_with_openai() != 16587) {
         return InitializationResult.apiChecksumMismatch
     }
 
