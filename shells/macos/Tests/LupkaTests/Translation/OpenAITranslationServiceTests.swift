@@ -42,6 +42,7 @@ private final class CoreTranslationRecorder: @unchecked Sendable {
 @Test @MainActor
 func translationServiceReadsTheKeyAndPassesTheCompleteRequestToRust() async throws {
     let recorder = CoreTranslationRecorder()
+    var events: [TranslationRequestEvent] = []
     let expected = Translation(
         lemma: "miecz",
         translation: "меч",
@@ -56,6 +57,8 @@ func translationServiceReadsTheKeyAndPassesTheCompleteRequestToRust() async thro
     ) { config, request in
         recorder.record(config: config, request: request)
         return expected
+    } onEvent: {
+        events.append($0)
     }
     let request = TranslationRequest(
         word: "mieczem",
@@ -67,6 +70,7 @@ func translationServiceReadsTheKeyAndPassesTheCompleteRequestToRust() async thro
     let translation = try await service.translate(request)
 
     #expect(translation == expected)
+    #expect(events == [.started, .finished])
     #expect(recorder.config?.baseUrl == "https://provider.example/v1")
     #expect(recorder.config?.apiKey == "keychain-test-key")
     #expect(recorder.config?.model == "test-model")
@@ -92,4 +96,23 @@ func translationServiceDoesNotCallRustWhenTheKeyIsUnavailable() async {
 
     #expect(translation == nil)
     #expect(recorder.config == nil)
+}
+
+@Test @MainActor
+func translationServiceReportsStartButNotFinishWhenTheProviderFails() async {
+    var events: [TranslationRequestEvent] = []
+    let service = OpenAITranslationService(
+        baseURL: "https://provider.example/v1",
+        model: "test-model",
+        apiKeyStore: StubAPIKeyStore(key: "keychain-test-key"),
+        coreTranslate: { _, _ in throw TranslationError.HttpStatus(500) },
+        onEvent: { events.append($0) }
+    )
+
+    let translation = try? await service.translate(
+        TranslationRequest(word: "word", context: "context", source: "English", target: "Russian")
+    )
+
+    #expect(translation == nil)
+    #expect(events == [.started])
 }

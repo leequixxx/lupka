@@ -14,7 +14,15 @@ if let baseURL = environment["LUPKA_OPENAI_BASE_URL"], let model = environment["
         baseURL: baseURL,
         model: model,
         reasoningEffort: environment["LUPKA_OPENAI_REASONING_EFFORT"],
-        apiKeyStore: KeychainAPIKeyStore()
+        apiKeyStore: KeychainAPIKeyStore(),
+        onEvent: { event in
+            switch event {
+            case .started:
+                writeToConsole("Translation request started (model: \(model)).")
+            case .finished:
+                writeToConsole("Translation response received.")
+            }
+        }
     )
 } else {
     translator = nil
