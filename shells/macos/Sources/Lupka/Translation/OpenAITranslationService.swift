@@ -38,7 +38,11 @@ struct OpenAITranslationService: Translating {
     }
 
     func translate(_ request: TranslationRequest) async throws -> Translation {
-        let apiKey = try apiKeyStore.readAPIKey()
+        onEvent(.started)
+        let apiKeyStore = apiKeyStore
+        let apiKey = try await Task.detached(priority: .userInitiated) {
+            try apiKeyStore.readAPIKey()
+        }.value
         let config = OpenAiProviderConfig(
             baseUrl: baseURL,
             apiKey: apiKey,
@@ -46,7 +50,6 @@ struct OpenAITranslationService: Translating {
             reasoningEffort: reasoningEffort
         )
         let coreTranslate = coreTranslate
-        onEvent(.started)
         let translation = try await Task.detached(priority: .userInitiated) {
             try coreTranslate(config, request)
         }.value

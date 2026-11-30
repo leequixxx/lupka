@@ -6,15 +6,37 @@ import Testing
 
 private struct StubAPIKeyStore: APIKeyReading {
     let key: String
+    let onRead: @Sendable () -> Void
+
+    init(key: String, onRead: @escaping @Sendable () -> Void = {}) {
+        self.key = key
+        self.onRead = onRead
+    }
 
     func readAPIKey() throws -> String {
-        key
+        onRead()
+        return key
     }
 }
 
 private struct MissingAPIKeyStore: APIKeyReading {
     func readAPIKey() throws -> String {
         throw KeychainAPIKeyError.notFound
+    }
+}
+
+private final class KeychainThreadRecorder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var recordedValues: [Bool] = []
+
+    var values: [Bool] {
+        lock.withLock { recordedValues }
+    }
+
+    func record() {
+        lock.withLock {
+            recordedValues.append(Thread.isMainThread)
+        }
     }
 }
 
@@ -42,6 +64,7 @@ private final class CoreTranslationRecorder: @unchecked Sendable {
 @Test @MainActor
 func translationServiceReadsTheKeyAndPassesTheCompleteRequestToRust() async throws {
     let recorder = CoreTranslationRecorder()
+    let keychainThread = KeychainThreadRecorder()
     var events: [TranslationRequestEvent] = []
     let expected = Translation(
         lemma: "miecz",
@@ -53,7 +76,7 @@ func translationServiceReadsTheKeyAndPassesTheCompleteRequestToRust() async thro
         baseURL: "https://provider.example/v1",
         model: "test-model",
         reasoningEffort: "low",
-        apiKeyStore: StubAPIKeyStore(key: "keychain-test-key")
+        apiKeyStore: StubAPIKeyStore(key: "keychain-test-key", onRead: keychainThread.record)
     ) { config, request in
         recorder.record(config: config, request: request)
         return expected
@@ -71,6 +94,7 @@ func translationServiceReadsTheKeyAndPassesTheCompleteRequestToRust() async thro
 
     #expect(translation == expected)
     #expect(events == [.started, .finished])
+    #expect(keychainThread.values == [false])
     #expect(recorder.config?.baseUrl == "https://provider.example/v1")
     #expect(recorder.config?.apiKey == "keychain-test-key")
     #expect(recorder.config?.model == "test-model")
@@ -81,6 +105,7 @@ func translationServiceReadsTheKeyAndPassesTheCompleteRequestToRust() async thro
 @Test @MainActor
 func translationServiceDoesNotCallRustWhenTheKeyIsUnavailable() async {
     let recorder = CoreTranslationRecorder()
+    var events: [TranslationRequestEvent] = []
     let service = OpenAITranslationService(
         baseURL: "https://provider.example/v1",
         model: "test-model",
@@ -88,6 +113,8 @@ func translationServiceDoesNotCallRustWhenTheKeyIsUnavailable() async {
     ) { config, request in
         recorder.record(config: config, request: request)
         return Translation(lemma: "", translation: "", partOfSpeech: "", note: "")
+    } onEvent: {
+        events.append($0)
     }
 
     let translation = try? await service.translate(
@@ -96,6 +123,7 @@ func translationServiceDoesNotCallRustWhenTheKeyIsUnavailable() async {
 
     #expect(translation == nil)
     #expect(recorder.config == nil)
+    #expect(events == [.started])
 }
 
 @Test @MainActor

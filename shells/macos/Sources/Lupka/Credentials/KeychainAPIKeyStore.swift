@@ -1,7 +1,7 @@
 import Foundation
 import Security
 
-protocol APIKeyReading {
+protocol APIKeyReading: Sendable {
     func readAPIKey() throws -> String
 }
 
