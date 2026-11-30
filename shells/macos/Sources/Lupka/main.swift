@@ -13,6 +13,7 @@ if let baseURL = environment["LUPKA_OPENAI_BASE_URL"], let model = environment["
     translator = OpenAITranslationService(
         baseURL: baseURL,
         model: model,
+        reasoningEffort: environment["LUPKA_OPENAI_REASONING_EFFORT"],
         apiKeyStore: KeychainAPIKeyStore()
     )
 } else {

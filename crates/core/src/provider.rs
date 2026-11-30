@@ -17,6 +17,7 @@ pub struct OpenAIProviderConfig {
     pub base_url: String,
     pub api_key: String,
     pub model: String,
+    pub reasoning_effort: Option<String>,
 }
 
 #[derive(Debug, Clone, Eq, PartialEq, uniffi::Record)]
@@ -30,6 +31,8 @@ pub struct TranslationRequest {
 #[derive(Serialize)]
 struct ChatCompletionRequest<'a> {
     model: &'a str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reasoning_effort: Option<&'a str>,
     messages: [ChatMessage<'a>; 2],
 }
 
@@ -79,6 +82,15 @@ pub fn translate_with_openai(
             "model must not be empty".to_owned(),
         ));
     }
+    let reasoning_effort = match config.reasoning_effort.as_deref() {
+        Some(value) if value.trim().is_empty() => {
+            return Err(TranslationError::InvalidConfiguration(
+                "reasoningEffort must not be empty".to_owned(),
+            ));
+        }
+        Some(value) => Some(value.trim()),
+        None => None,
+    };
 
     let client = Client::builder()
         .timeout(REQUEST_TIMEOUT)
@@ -88,6 +100,7 @@ pub fn translate_with_openai(
         })?;
     let body = ChatCompletionRequest {
         model: &config.model,
+        reasoning_effort,
         messages: [
             ChatMessage {
                 role: "system",

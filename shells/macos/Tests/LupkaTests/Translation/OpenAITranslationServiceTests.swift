@@ -51,6 +51,7 @@ func translationServiceReadsTheKeyAndPassesTheCompleteRequestToRust() async thro
     let service = OpenAITranslationService(
         baseURL: "https://provider.example/v1",
         model: "test-model",
+        reasoningEffort: "low",
         apiKeyStore: StubAPIKeyStore(key: "keychain-test-key")
     ) { config, request in
         recorder.record(config: config, request: request)
@@ -69,6 +70,7 @@ func translationServiceReadsTheKeyAndPassesTheCompleteRequestToRust() async thro
     #expect(recorder.config?.baseUrl == "https://provider.example/v1")
     #expect(recorder.config?.apiKey == "keychain-test-key")
     #expect(recorder.config?.model == "test-model")
+    #expect(recorder.config?.reasoningEffort == "low")
     #expect(recorder.request == request)
 }
 

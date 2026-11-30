@@ -605,13 +605,15 @@ public struct OpenAiProviderConfig: Equatable, Hashable {
     public let baseUrl: String
     public let apiKey: String
     public let model: String
+    public let reasoningEffort: String?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(baseUrl: String, apiKey: String, model: String) {
+    public init(baseUrl: String, apiKey: String, model: String, reasoningEffort: String?) {
         self.baseUrl = baseUrl
         self.apiKey = apiKey
         self.model = model
+        self.reasoningEffort = reasoningEffort
     }
 
     
@@ -632,7 +634,8 @@ public struct FfiConverterTypeOpenAIProviderConfig: FfiConverterRustBuffer {
             try OpenAiProviderConfig(
                 baseUrl: FfiConverterString.read(from: &buf), 
                 apiKey: FfiConverterString.read(from: &buf), 
-                model: FfiConverterString.read(from: &buf)
+                model: FfiConverterString.read(from: &buf), 
+                reasoningEffort: FfiConverterOptionString.read(from: &buf)
         )
     }
 
@@ -640,6 +643,7 @@ public struct FfiConverterTypeOpenAIProviderConfig: FfiConverterRustBuffer {
         FfiConverterString.write(value.baseUrl, into: &buf)
         FfiConverterString.write(value.apiKey, into: &buf)
         FfiConverterString.write(value.model, into: &buf)
+        FfiConverterOptionString.write(value.reasoningEffort, into: &buf)
     }
 }
 
@@ -885,6 +889,30 @@ public func FfiConverterTypeTranslationError_lift(_ buf: RustBuffer) throws -> T
 #endif
 @Sendable public func FfiConverterTypeTranslationError_lower(_ value: TranslationError) -> RustBuffer {
     return FfiConverterTypeTranslationError.lower(value)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionString: FfiConverterRustBuffer {
+    typealias SwiftType = String?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterString.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterString.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
 }
 public func coreInfo() -> CoreInfo  {
     return try!  FfiConverterTypeCoreInfo_lift(try! rustCall() {

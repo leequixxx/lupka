@@ -16,7 +16,8 @@ func openAIProviderErrorsCrossTheFFIBoundary() {
             config: OpenAiProviderConfig(
                 baseUrl: "not a URL",
                 apiKey: "ffi-test-key",
-                model: "test-model"
+                model: "test-model",
+                reasoningEffort: nil
             ),
             request: TranslationRequest(
                 word: "word",

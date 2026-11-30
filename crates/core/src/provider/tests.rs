@@ -10,6 +10,7 @@ fn config(server: &MockServer) -> OpenAIProviderConfig {
         base_url: server.base_url.clone(),
         api_key: "test-secret".to_owned(),
         model: "test-model".to_owned(),
+        reasoning_effort: Some("low".to_owned()),
     }
 }
 
@@ -50,6 +51,7 @@ fn sends_the_prompt_contract_and_parses_the_mock_response() {
     let body_start = request.find("\r\n\r\n").unwrap() + 4;
     let body: Value = serde_json::from_str(&request[body_start..]).unwrap();
     assert_eq!(body["model"], "test-model");
+    assert_eq!(body["reasoning_effort"], "low");
     assert_eq!(body["messages"][0]["role"], "system");
     assert!(
         body["messages"][0]["content"]
@@ -68,6 +70,23 @@ fn sends_the_prompt_contract_and_parses_the_mock_response() {
     assert_eq!(translation.translation, "меч");
     assert_eq!(translation.part_of_speech, "noun, masculine");
     assert_eq!(translation.note, "instrumental singular");
+}
+
+#[test]
+fn omits_reasoning_effort_when_it_is_not_configured() {
+    let server = MockServer::start(MockResponse {
+        status: "200 OK",
+        body: completion("{}"),
+    });
+    let mut config = config(&server);
+    config.reasoning_effort = None;
+
+    translate_with_openai(config, request()).unwrap();
+    let request = server.finish();
+
+    let body_start = request.find("\r\n\r\n").unwrap() + 4;
+    let body: Value = serde_json::from_str(&request[body_start..]).unwrap();
+    assert!(body.get("reasoning_effort").is_none());
 }
 
 #[test]
@@ -121,6 +140,7 @@ fn rejects_invalid_configuration_before_connecting() {
         base_url: "https://user:test-secret@example.com/v1".to_owned(),
         api_key: "test-secret".to_owned(),
         model: "test-model".to_owned(),
+        reasoning_effort: Some("low".to_owned()),
     };
     assert!(matches!(
         translate_with_openai(invalid_config, request()),
@@ -131,6 +151,7 @@ fn rejects_invalid_configuration_before_connecting() {
         base_url: "https://example.com/v1".to_owned(),
         api_key: " ".to_owned(),
         model: "test-model".to_owned(),
+        reasoning_effort: Some("low".to_owned()),
     };
     assert!(matches!(
         translate_with_openai(invalid_config, request()),
@@ -141,6 +162,18 @@ fn rejects_invalid_configuration_before_connecting() {
         base_url: "https://example.com/v1".to_owned(),
         api_key: "test-secret".to_owned(),
         model: " ".to_owned(),
+        reasoning_effort: None,
+    };
+    assert!(matches!(
+        translate_with_openai(invalid_config, request()),
+        Err(TranslationError::InvalidConfiguration(_))
+    ));
+
+    invalid_config = OpenAIProviderConfig {
+        base_url: "https://example.com/v1".to_owned(),
+        api_key: "test-secret".to_owned(),
+        model: "test-model".to_owned(),
+        reasoning_effort: Some(" ".to_owned()),
     };
     assert!(matches!(
         translate_with_openai(invalid_config, request()),
