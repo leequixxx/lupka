@@ -43,15 +43,11 @@ struct VisionTextRecognizer: TextRecognizing {
         await warmupTask?.value
 
         let supportedLanguages: [String]
-        let languageSupportStopwatch = LookupStopwatch()
         do {
             supportedLanguages = try performer.supportedRecognitionLanguages()
         } catch {
             throw VisionOCRError.languageSupportCheckFailed(underlying: error)
         }
-        writeToConsole(
-            "Vision language support loaded in \(languageSupportStopwatch.elapsedMilliseconds) ms."
-        )
         let supportedLanguageSet = Set(supportedLanguages)
         let unsupportedLanguages = recognitionLanguages.filter { !supportedLanguageSet.contains($0) }
         guard unsupportedLanguages.isEmpty else {
@@ -59,8 +55,7 @@ struct VisionTextRecognizer: TextRecognizing {
         }
 
         var recognizedWords: [RecognizedWord] = []
-        for (index, display) in displays.enumerated() {
-            let displayStopwatch = LookupStopwatch()
+        for display in displays {
             let observations: [VisionWordObservation]
             do {
                 observations = try performer.perform(
@@ -88,9 +83,6 @@ struct VisionTextRecognizer: TextRecognizing {
                         displayID: display.displayID
                     )
                 }
-            )
-            writeToConsole(
-                "Vision OCR display \(index + 1)/\(displays.count) completed in \(displayStopwatch.elapsedMilliseconds) ms."
             )
         }
         return recognizedWords

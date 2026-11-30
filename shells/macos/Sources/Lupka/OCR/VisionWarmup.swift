@@ -17,14 +17,10 @@ enum VisionWarmup {
         recognitionLanguages: [String],
         performer: any VisionRequestPerforming
     ) {
-        let stopwatch = LookupStopwatch()
-        do {
-            let image = try makeImage()
-            _ = try performer.perform(on: image, recognitionLanguages: recognitionLanguages)
-            writeToConsole("Vision warmup completed in \(stopwatch.elapsedMilliseconds) ms.")
-        } catch {
-            writeToConsole("Vision warmup failed; the first lookup may take longer.")
+        guard let image = try? makeImage() else {
+            return
         }
+        _ = try? performer.perform(on: image, recognitionLanguages: recognitionLanguages)
     }
 
     private static func makeImage() throws -> CGImage {
