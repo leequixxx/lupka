@@ -1,0 +1,94 @@
+import Foundation
+import Security
+
+protocol APIKeyReading {
+    func readAPIKey() throws -> String
+}
+
+enum KeychainAPIKeyError: LocalizedError, Equatable {
+    case emptyKey
+    case invalidData
+    case notFound
+    case unexpectedStatus(OSStatus)
+
+    var errorDescription: String? {
+        switch self {
+        case .emptyKey:
+            "The API key must not be empty."
+        case .invalidData:
+            "The API key stored in Keychain is not valid UTF-8 text."
+        case .notFound:
+            "No API key is stored in Keychain for the OpenAI-compatible provider."
+        case let .unexpectedStatus(status):
+            "Keychain could not access the API key (status \(status))."
+        }
+    }
+}
+
+struct KeychainAPIKeyStore: APIKeyReading {
+    let service: String
+    let account: String
+
+    init(service: String = "io.lupka.openai", account: String = "default") {
+        self.service = service
+        self.account = account
+    }
+
+    func readAPIKey() throws -> String {
+        var query = baseQuery
+        query[kSecReturnData as String] = true
+        query[kSecMatchLimit as String] = kSecMatchLimitOne
+        var item: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &item)
+        guard status != errSecItemNotFound else {
+            throw KeychainAPIKeyError.notFound
+        }
+        guard status == errSecSuccess else {
+            throw KeychainAPIKeyError.unexpectedStatus(status)
+        }
+        guard let data = item as? Data, let key = String(data: data, encoding: .utf8), !key.isEmpty else {
+            throw KeychainAPIKeyError.invalidData
+        }
+        return key
+    }
+
+    func saveAPIKey(_ key: String) throws {
+        guard !key.isEmpty else {
+            throw KeychainAPIKeyError.emptyKey
+        }
+        let data = Data(key.utf8)
+        let status = SecItemCopyMatching(baseQuery as CFDictionary, nil)
+        switch status {
+        case errSecSuccess:
+            let attributes = [kSecValueData as String: data]
+            let updateStatus = SecItemUpdate(baseQuery as CFDictionary, attributes as CFDictionary)
+            guard updateStatus == errSecSuccess else {
+                throw KeychainAPIKeyError.unexpectedStatus(updateStatus)
+            }
+        case errSecItemNotFound:
+            var item = baseQuery
+            item[kSecValueData as String] = data
+            let addStatus = SecItemAdd(item as CFDictionary, nil)
+            guard addStatus == errSecSuccess else {
+                throw KeychainAPIKeyError.unexpectedStatus(addStatus)
+            }
+        default:
+            throw KeychainAPIKeyError.unexpectedStatus(status)
+        }
+    }
+
+    func deleteAPIKey() throws {
+        let status = SecItemDelete(baseQuery as CFDictionary)
+        guard status == errSecSuccess || status == errSecItemNotFound else {
+            throw KeychainAPIKeyError.unexpectedStatus(status)
+        }
+    }
+
+    private var baseQuery: [String: Any] {
+        [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+        ]
+    }
+}
