@@ -41,13 +41,17 @@ final class OCRLookupFlow: LookupFlow {
     }
 
     func lookup(_ capture: LookupCapture) async throws {
+        let ocrStopwatch = LookupStopwatch()
         let words = try await recognizer.recognizeText(
             in: capture.displays,
             recognitionLanguages: recognitionLanguages
         )
+        writeToConsole("OCR completed in \(ocrStopwatch.elapsedMilliseconds) ms (\(words.count) words).")
+        let selectionStopwatch = LookupStopwatch()
         guard let selection = selector.select(words: words, in: capture) else {
             throw OCRLookupError.noWordUnderPointer
         }
+        writeToConsole("Word selection completed in \(selectionStopwatch.elapsedMilliseconds) ms.")
         onResult(selection)
         guard let translator else {
             return

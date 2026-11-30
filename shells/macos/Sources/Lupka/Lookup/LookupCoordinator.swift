@@ -34,7 +34,11 @@ final class LookupCoordinator {
 
         do {
             let pointer = try pointerLocator.pointer()
+            let captureStopwatch = LookupStopwatch()
             let displays = try await capturer.capture()
+            writeToConsole(
+                "Screen capture completed in \(captureStopwatch.elapsedMilliseconds) ms (\(displays.count) displays)."
+            )
             guard displays.contains(where: { $0.displayID == pointer.displayID }) else {
                 throw LookupCaptureError.pointerDisplayNotCaptured
             }
