@@ -4,7 +4,7 @@ Thanks for helping build Lupka. Contributions to code, documentation, architectu
 
 ## Before you start
 
-Lupka is at an early implementation stage. The repository contains a Rust workspace and macOS Swift package bootstrap, but no working lookup flow, stable release, or installation path. Use the canonical development commands documented in `AGENTS.md`.
+Lupka is at an early implementation stage. The macOS shell has an on-device OCR lookup flow, but translation, popups, backlog saving, stable releases, and installation are not implemented yet. Use the canonical development commands documented in `AGENTS.md`.
 
 - Search existing issues and pull requests before opening another one.
 - Read `docs/spec.md` and the ADRs relevant to your change.
