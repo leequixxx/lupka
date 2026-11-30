@@ -89,7 +89,7 @@ LUPKA_TARGET_LANGUAGE="Russian" \
 make run
 ```
 
-The language variables are optional and default to English and Russian. `LUPKA_OPENAI_REASONING_EFFORT` is optional; set it to `low` for reasoning-capable providers such as Gemini to reduce default thinking latency. The bootstrap logs request start and completion without logging the selected word, context, translation, provider URL, or API key. macOS may ask permission for Lupka or its launching terminal to read the Keychain item. Do not put the API key in an environment variable or a configuration file.
+The language variables are optional and default to English and Russian. `LUPKA_OPENAI_REASONING_EFFORT` is optional; set it to `low` for reasoning-capable providers such as Gemini to reduce default thinking latency. The bootstrap logs hotkey receipt, request start, and request completion without logging the selected word, context, translation, provider URL, or API key. macOS may ask permission for Lupka or its launching terminal to read the Keychain item. Do not put the API key in an environment variable or a configuration file.
 
 Feedback, issues, and pull requests are welcome. For architectural changes, start with the [ADR template](docs/adr/0000-template.md) rather than quietly rewriting the world.
 

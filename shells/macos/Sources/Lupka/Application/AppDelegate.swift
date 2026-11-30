@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.coordinator = coordinator
         self.onError = onError
         hotKey = CarbonHotKey {
+            writeToConsole("Lookup hotkey received.")
             Task {
                 await coordinator.handleHotKey()
             }
