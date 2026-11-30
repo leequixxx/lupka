@@ -9,4 +9,6 @@ name = "lupka_core"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
 uniffi.workspace = true

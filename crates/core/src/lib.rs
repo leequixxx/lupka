@@ -1,3 +1,7 @@
+mod translation;
+
+pub use translation::{Translation, TranslationError};
+
 uniffi::setup_scaffolding!();
 
 #[derive(Debug, Eq, PartialEq, uniffi::Record)]
