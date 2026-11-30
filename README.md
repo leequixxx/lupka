@@ -69,7 +69,7 @@ Early development. On macOS 14 or later, **Control–Option–Space** captures a
 
 Run `make run`, then press **Control–Option–Space**. Lupka requests only Screen Recording permission for capture; the Carbon hotkey does not request Accessibility permission. If you start Lupka from a terminal, macOS attributes the permission to that terminal application. Enable it in **System Settings → Privacy & Security → Screen Recording** and restart Lupka after changing the setting.
 
-The current shell passes the multi-display frame set through on-device OCR and hover word/context selection. The structured selection and optional translation go to in-memory handlers for subsequent popup integration; they are not displayed, logged, or retained yet. Screenshots and recognized text are not persisted.
+The current shell passes the multi-display frame set through on-device OCR and hover word/context selection. Vision is prewarmed at launch using a synthetic text image, never a screen capture; the first lookup waits for that warm-up if it is still running. The structured selection and optional translation go to in-memory handlers for subsequent popup integration; they are not displayed, logged, or retained yet. Screenshots and recognized text are not persisted.
 
 ### Optional translation provider
 

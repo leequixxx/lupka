@@ -25,7 +25,7 @@ final class OCRLookupFlow: LookupFlow {
         sourceLanguage: String = "",
         targetLanguage: String = "",
         translator: (any Translating)? = nil,
-        recognizer: any TextRecognizing = VisionTextRecognizer(),
+        recognizer: (any TextRecognizing)? = nil,
         selector: HoverWordSelector = HoverWordSelector(),
         onTranslation: @escaping (Translation) -> Void = { _ in },
         onResult: @escaping (WordSelection) -> Void
@@ -34,7 +34,9 @@ final class OCRLookupFlow: LookupFlow {
         self.sourceLanguage = sourceLanguage
         self.targetLanguage = targetLanguage
         self.translator = translator
-        self.recognizer = recognizer
+        self.recognizer = recognizer ?? VisionTextRecognizer.warmingUp(
+            recognitionLanguages: recognitionLanguages
+        )
         self.selector = selector
         self.onTranslation = onTranslation
         self.onResult = onResult
