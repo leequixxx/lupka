@@ -10,7 +10,7 @@ Use English for all repository content and collaboration, including documentatio
 
 ## Repository state
 
-- The Rust workspace and macOS Swift package implement hotkey capture, on-device OCR, and hover word/context selection. Translation, popups, and backlog saving are not implemented yet.
+- The Rust workspace and macOS Swift package implement hotkey capture, on-device OCR, hover word/context selection, and an OpenAI-compatible translation path backed by macOS Keychain. Popups and backlog saving are not implemented yet.
 - Canonical build, test, lint, and run commands are documented below. There is no stable release or installation path yet.
 - Keep `README.md` and other documentation honest about what exists. Do not describe designed behavior as implemented behavior.
 
