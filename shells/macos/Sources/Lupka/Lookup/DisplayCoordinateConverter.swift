@@ -12,6 +12,14 @@ struct DisplayCoordinateConverter {
         CGPoint(x: point.x, y: primaryScreenHeight - point.y)
     }
 
+    static func appKitPoint(
+        fromCoreGraphicsPoint point: CGPoint,
+        primaryScreenHeight: CGFloat
+    ) -> CGPoint {
+        // Global CG measures Y downward; AppKit measures Y upward from the primary display.
+        CGPoint(x: point.x, y: primaryScreenHeight - point.y)
+    }
+
     func imagePoint(forDesktopPoint point: CGPoint) -> CGPoint? {
         guard displayFrame.contains(point) else {
             return nil
