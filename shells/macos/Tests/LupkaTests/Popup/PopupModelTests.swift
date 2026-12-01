@@ -1,0 +1,170 @@
+import CoreGraphics
+import Foundation
+import LupkaCore
+import Testing
+
+@testable import Lupka
+
+private enum StubPopupError: LocalizedError {
+    case failed
+
+    var errorDescription: String? {
+        "Synthetic popup failure"
+    }
+}
+
+@Test @MainActor
+func popupShowsOCRSelectionWhileTranslationIsLoading() {
+    let selection = makePopupSelection()
+    let model = PopupModel(selection: selection)
+
+    #expect(model.state == .loading)
+    #expect(model.selection == selection)
+    #expect(model.translation == nil)
+}
+
+@Test @MainActor
+func popupShowsAllTranslationFieldsWhenTranslationArrives() {
+    let translation = makePopupTranslation()
+    let model = PopupModel(selection: makePopupSelection())
+
+    model.showTranslation(translation)
+
+    #expect(model.state == .translated)
+    #expect(model.translation == translation)
+    #expect(model.translation?.lemma == "target")
+    #expect(model.translation?.partOfSpeech == "noun")
+    #expect(model.translation?.translation == "цель")
+    #expect(model.translation?.note == "A result or objective.")
+    #expect(model.selection?.sourceLine == "left target right")
+}
+
+@Test @MainActor
+func popupShowsExistingLemmaAsAlreadySavedImmediately() {
+    let model = PopupModel(
+        selection: makePopupSelection(),
+        containsLemma: { $0.caseInsensitiveCompare("Target") == .orderedSame }
+    )
+
+    model.showTranslation(makePopupTranslation())
+
+    #expect(model.state == .alreadySaved)
+}
+
+@Test @MainActor
+func successfulSaveUsesTheSelectionAndTranslation() async {
+    let selection = makePopupSelection()
+    let translation = makePopupTranslation()
+    var savedValues: [(WordSelection, Translation)] = []
+    let model = PopupModel(
+        selection: selection,
+        saveHandler: { savedSelection, savedTranslation in
+            savedValues.append((savedSelection, savedTranslation))
+            return .saved
+        }
+    )
+    model.showTranslation(translation)
+
+    await model.save()
+
+    #expect(model.state == .saved)
+    #expect(model.isSaving == false)
+    #expect(savedValues.count == 1)
+    #expect(savedValues.first?.0 == selection)
+    #expect(savedValues.first?.1 == translation)
+}
+
+@Test @MainActor
+func duplicateSaveOutcomeShowsAlreadySaved() async {
+    let model = PopupModel(
+        selection: makePopupSelection(),
+        saveHandler: { _, _ in .alreadySaved }
+    )
+    model.showTranslation(makePopupTranslation())
+
+    await model.save()
+
+    #expect(model.state == .alreadySaved)
+}
+
+@Test @MainActor
+func saveFailureShowsErrorAndDismissesAfterTheConfiguredDelay() async throws {
+    var dismissalCount = 0
+    let model = PopupModel(
+        selection: makePopupSelection(),
+        saveHandler: { _, _ in throw StubPopupError.failed },
+        errorDismissalDelay: 0.005,
+        onDismiss: { dismissalCount += 1 }
+    )
+    model.showTranslation(makePopupTranslation())
+
+    await model.save()
+
+    #expect(model.state == .error("Synthetic popup failure"))
+    #expect(dismissalCount == 0)
+
+    try await Task.sleep(nanoseconds: 50_000_000)
+
+    #expect(dismissalCount == 1)
+}
+
+@Test @MainActor
+func unavailableBacklogProducesAnErrorInsteadOfAFalseSavedState() async {
+    let model = PopupModel(selection: makePopupSelection())
+    model.showTranslation(makePopupTranslation())
+
+    await model.save()
+
+    #expect(model.state == .error(PopupInteractionError.backlogUnavailable.localizedDescription))
+}
+
+@Test @MainActor
+func saveIsUnavailableUntilTranslationArrives() async {
+    let model = PopupModel(
+        selection: makePopupSelection(),
+        saveHandler: { _, _ in
+            Issue.record("Save must not run before translation")
+            return .saved
+        }
+    )
+
+    await model.save()
+
+    #expect(model.state == .loading)
+}
+
+@Test @MainActor
+func manualDismissalCancelsAutomaticErrorDismissal() async throws {
+    var dismissalCount = 0
+    let model = PopupModel(
+        selection: makePopupSelection(),
+        errorDismissalDelay: 0.01,
+        onDismiss: { dismissalCount += 1 }
+    )
+    model.showError(StubPopupError.failed)
+
+    model.dismiss()
+    try await Task.sleep(nanoseconds: 50_000_000)
+
+    #expect(dismissalCount == 1)
+}
+
+private func makePopupSelection() -> WordSelection {
+    WordSelection(
+        target: RecognizedWord(
+            text: "targets",
+            boundingBox: CGRect(x: 20, y: 20, width: 30, height: 10),
+            displayID: 7
+        ),
+        sourceLine: "left target right"
+    )
+}
+
+private func makePopupTranslation() -> Translation {
+    Translation(
+        lemma: "target",
+        translation: "цель",
+        partOfSpeech: "noun",
+        note: "A result or objective."
+    )
+}
