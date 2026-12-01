@@ -1,0 +1,98 @@
+import SwiftUI
+
+struct PopupView: View {
+    @ObservedObject var model: PopupModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                heading
+                Spacer()
+                Button(action: model.dismiss) {
+                    Image(systemName: "xmark")
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Close")
+            }
+
+            if let translation = model.translation {
+                if !translation.partOfSpeech.isEmpty {
+                    Text(translation.partOfSpeech)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+                Text(translation.translation)
+                    .font(.title3)
+                if !translation.note.isEmpty {
+                    Text(translation.note)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            status
+
+            if let sourceLine = model.selection?.sourceLine {
+                Text(sourceLine)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .padding(16)
+        .frame(width: 360, alignment: .leading)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    @ViewBuilder
+    private var heading: some View {
+        if let selection = model.selection {
+            if let translation = model.translation {
+                Text("\(selection.target.text) → \(translation.lemma)")
+                    .font(.headline)
+            } else {
+                Text(selection.target.text)
+                    .font(.headline)
+            }
+        } else {
+            Text("Lupka")
+                .font(.headline)
+        }
+    }
+
+    @ViewBuilder
+    private var status: some View {
+        switch model.state {
+        case .loading:
+            HStack(spacing: 8) {
+                ProgressView()
+                    .controlSize(.small)
+                Text("Translating…")
+                    .foregroundStyle(.secondary)
+            }
+        case .translated:
+            HStack {
+                Button("＋ Add to backlog") {
+                    Task {
+                        await model.save()
+                    }
+                }
+                .disabled(model.isSaving)
+                if model.isSaving {
+                    ProgressView()
+                        .controlSize(.small)
+                }
+            }
+        case .saved:
+            Label("Saved", systemImage: "checkmark.circle.fill")
+                .foregroundStyle(.green)
+        case .alreadySaved:
+            Label("In backlog", systemImage: "checkmark.circle.fill")
+                .foregroundStyle(.green)
+        case .error(let message):
+            Text(message)
+                .foregroundStyle(.red)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
