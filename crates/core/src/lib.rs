@@ -1,3 +1,9 @@
+mod provider;
+mod translation;
+
+pub use provider::{OpenAIProviderConfig, TranslationRequest, translate_with_openai};
+pub use translation::{Translation, TranslationError};
+
 uniffi::setup_scaffolding!();
 
 #[derive(Debug, Eq, PartialEq, uniffi::Record)]

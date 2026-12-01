@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import LupkaCore
 import Testing
 
 @testable import Lupka
@@ -28,6 +29,31 @@ private actor StubTextRecognizer: TextRecognizing {
     ) async throws -> [RecognizedWord] {
         receivedLanguages.append(recognitionLanguages)
         receivedDisplayIDs.append(displays.map(\.displayID))
+        let result = results.count > 1 ? results.removeFirst() : results[0]
+        return try result.get()
+    }
+}
+
+private enum StubTranslationError: LocalizedError {
+    case failed
+
+    var errorDescription: String? {
+        "Synthetic translation failure"
+    }
+}
+
+@MainActor
+private final class StubTranslator: Translating {
+    private var results: [Result<Translation, Error>]
+    private(set) var requests: [TranslationRequest] = []
+
+    init(results: [Result<Translation, Error>]) {
+        precondition(!results.isEmpty)
+        self.results = results
+    }
+
+    func translate(_ request: TranslationRequest) async throws -> Translation {
+        requests.append(request)
         let result = results.count > 1 ? results.removeFirst() : results[0]
         return try result.get()
     }
@@ -97,6 +123,78 @@ func ocrFailureUsesCoordinatorErrorPathAndNextLookupRecovers() async throws {
 
     #expect(errors == ["Synthetic OCR failure"])
     #expect(selections.map(\.target) == [words[1]])
+}
+
+@Test @MainActor
+func selectionArrivesBeforeTranslationAndTranslationReceivesThePromptInput() async throws {
+    let words = makeOCRWords()
+    let expected = Translation(
+        lemma: "target",
+        translation: "цель",
+        partOfSpeech: "noun",
+        note: ""
+    )
+    let translator = StubTranslator(results: [.success(expected)])
+    var events: [String] = []
+    let flow = OCRLookupFlow(
+        recognitionLanguages: ["en-US"],
+        sourceLanguage: "English",
+        targetLanguage: "Russian",
+        translator: translator,
+        recognizer: StubTextRecognizer(results: [.success(words)]),
+        onTranslation: { translation in
+            #expect(translation == expected)
+            events.append("translation")
+        },
+        onResult: { selection in
+            #expect(selection.target == words[1])
+            events.append("selection")
+        }
+    )
+    let coordinator = try makeOCRCoordinator(
+        flow: flow,
+        onError: { Issue.record("Unexpected lookup error: \($0)") }
+    )
+
+    await coordinator.handleHotKey()
+
+    #expect(events == ["selection", "translation"])
+    #expect(translator.requests == [
+        TranslationRequest(
+            word: "target",
+            context: "left target right",
+            source: "English",
+            target: "Russian"
+        )
+    ])
+}
+
+@Test @MainActor
+func translationFailureKeepsTheSelectionAndNextLookupRecovers() async throws {
+    let words = makeOCRWords()
+    let expected = Translation(lemma: "target", translation: "цель", partOfSpeech: "noun", note: "")
+    let translator = StubTranslator(results: [.failure(StubTranslationError.failed), .success(expected)])
+    let recognizer = StubTextRecognizer(results: [.success(words)])
+    var selections: [WordSelection] = []
+    var translations: [Translation] = []
+    var errors: [String] = []
+    let flow = OCRLookupFlow(
+        recognitionLanguages: ["en-US"],
+        sourceLanguage: "English",
+        targetLanguage: "Russian",
+        translator: translator,
+        recognizer: recognizer,
+        onTranslation: { translations.append($0) },
+        onResult: { selections.append($0) }
+    )
+    let coordinator = try makeOCRCoordinator(flow: flow, onError: { errors.append($0.localizedDescription) })
+
+    await coordinator.handleHotKey()
+    await coordinator.handleHotKey()
+
+    #expect(selections.map(\.target) == [words[1], words[1]])
+    #expect(translations == [expected])
+    #expect(errors == ["Synthetic translation failure"])
 }
 
 @MainActor

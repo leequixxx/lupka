@@ -1,4 +1,5 @@
 import Foundation
+import LupkaCore
 
 enum OCRLookupError: LocalizedError {
     case noWordUnderPointer
@@ -13,17 +14,31 @@ final class OCRLookupFlow: LookupFlow {
     private let recognizer: any TextRecognizing
     private let selector: HoverWordSelector
     private let recognitionLanguages: [String]
+    private let sourceLanguage: String
+    private let targetLanguage: String
+    private let translator: (any Translating)?
+    private let onTranslation: (Translation) -> Void
     private let onResult: (WordSelection) -> Void
 
     init(
         recognitionLanguages: [String],
-        recognizer: any TextRecognizing = VisionTextRecognizer(),
+        sourceLanguage: String = "",
+        targetLanguage: String = "",
+        translator: (any Translating)? = nil,
+        recognizer: (any TextRecognizing)? = nil,
         selector: HoverWordSelector = HoverWordSelector(),
+        onTranslation: @escaping (Translation) -> Void = { _ in },
         onResult: @escaping (WordSelection) -> Void
     ) {
         self.recognitionLanguages = recognitionLanguages
-        self.recognizer = recognizer
+        self.sourceLanguage = sourceLanguage
+        self.targetLanguage = targetLanguage
+        self.translator = translator
+        self.recognizer = recognizer ?? VisionTextRecognizer.warmingUp(
+            recognitionLanguages: recognitionLanguages
+        )
         self.selector = selector
+        self.onTranslation = onTranslation
         self.onResult = onResult
     }
 
@@ -36,5 +51,17 @@ final class OCRLookupFlow: LookupFlow {
             throw OCRLookupError.noWordUnderPointer
         }
         onResult(selection)
+        guard let translator else {
+            return
+        }
+        let translation = try await translator.translate(
+            TranslationRequest(
+                word: selection.target.text,
+                context: selection.sourceLine,
+                source: sourceLanguage,
+                target: targetLanguage
+            )
+        )
+        onTranslation(translation)
     }
 }

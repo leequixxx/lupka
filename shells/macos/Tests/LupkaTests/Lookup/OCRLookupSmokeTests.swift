@@ -12,7 +12,7 @@ func realVisionLookupSelectsKnownWordAndSourceLine() async throws {
         displayID: 7,
         displayFrame: CGRect(x: 0, y: 0, width: image.width, height: image.height)
     )
-    let recognizer = VisionTextRecognizer()
+    let recognizer = VisionTextRecognizer.warmingUp(recognitionLanguages: ["en-US"])
     let recognizedWords = try await recognizer.recognizeText(
         in: [display],
         recognitionLanguages: ["en-US"]

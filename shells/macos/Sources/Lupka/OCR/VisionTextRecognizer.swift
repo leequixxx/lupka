@@ -23,9 +23,14 @@ enum VisionOCRError: LocalizedError {
 
 struct VisionTextRecognizer: TextRecognizing {
     private let performer: any VisionRequestPerforming
+    private let warmupTask: Task<Void, Never>?
 
-    init(performer: any VisionRequestPerforming = SystemVisionRequestPerformer()) {
+    init(
+        performer: any VisionRequestPerforming = SystemVisionRequestPerformer(),
+        warmupTask: Task<Void, Never>? = nil
+    ) {
         self.performer = performer
+        self.warmupTask = warmupTask
     }
 
     func recognizeText(
@@ -35,6 +40,7 @@ struct VisionTextRecognizer: TextRecognizing {
         guard !recognitionLanguages.isEmpty else {
             throw VisionOCRError.noRecognitionLanguages
         }
+        await warmupTask?.value
 
         let supportedLanguages: [String]
         do {
