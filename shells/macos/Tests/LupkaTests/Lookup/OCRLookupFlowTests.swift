@@ -64,10 +64,15 @@ func hotKeyRunsOCRWithProfileLanguagesAndReturnsStructuredSelection() async thro
     let words = makeOCRWords()
     let recognizer = StubTextRecognizer(results: [.success(words)])
     var selections: [WordSelection] = []
+    var resultPointers: [CGPoint] = []
     let flow = OCRLookupFlow(
         recognitionLanguages: ["en-US", "pl-PL"],
+        translator: StubTranslator(results: [.success(makeOCRTranslation())]),
         recognizer: recognizer,
-        onResult: { selections.append($0) }
+        onResult: { selection, pointer in
+            selections.append(selection)
+            resultPointers.append(pointer)
+        }
     )
     let coordinator = try makeOCRCoordinator(
         flow: flow,
@@ -79,6 +84,7 @@ func hotKeyRunsOCRWithProfileLanguagesAndReturnsStructuredSelection() async thro
     #expect(selections == [
         WordSelection(target: words[1], sourceLine: "left target right")
     ])
+    #expect(resultPointers == [CGPoint(x: 35, y: 25)])
     let languages = await recognizer.receivedLanguages
     let displayIDs = await recognizer.receivedDisplayIDs
     #expect(languages == [["en-US", "pl-PL"]])
@@ -93,8 +99,9 @@ func noWordErrorUsesCoordinatorErrorPathAndNextLookupRecovers() async throws {
     var errors: [String] = []
     let flow = OCRLookupFlow(
         recognitionLanguages: ["en-US"],
+        translator: StubTranslator(results: [.success(makeOCRTranslation())]),
         recognizer: recognizer,
-        onResult: { selections.append($0) }
+        onResult: { selection, _ in selections.append(selection) }
     )
     let coordinator = try makeOCRCoordinator(flow: flow, onError: { errors.append($0.localizedDescription) })
 
@@ -113,8 +120,9 @@ func ocrFailureUsesCoordinatorErrorPathAndNextLookupRecovers() async throws {
     var errors: [String] = []
     let flow = OCRLookupFlow(
         recognitionLanguages: ["en-US"],
+        translator: StubTranslator(results: [.success(makeOCRTranslation())]),
         recognizer: recognizer,
-        onResult: { selections.append($0) }
+        onResult: { selection, _ in selections.append(selection) }
     )
     let coordinator = try makeOCRCoordinator(flow: flow, onError: { errors.append($0.localizedDescription) })
 
@@ -123,6 +131,25 @@ func ocrFailureUsesCoordinatorErrorPathAndNextLookupRecovers() async throws {
 
     #expect(errors == ["Synthetic OCR failure"])
     #expect(selections.map(\.target) == [words[1]])
+}
+
+@Test @MainActor
+func missingTranslationProviderReportsAnErrorAfterShowingTheSelection() async throws {
+    let words = makeOCRWords()
+    var selections: [WordSelection] = []
+    var errors: [String] = []
+    let flow = OCRLookupFlow(
+        recognitionLanguages: ["en-US"],
+        translator: UnavailableTranslationService(),
+        recognizer: StubTextRecognizer(results: [.success(words)]),
+        onResult: { selection, _ in selections.append(selection) }
+    )
+    let coordinator = try makeOCRCoordinator(flow: flow, onError: { errors.append($0.localizedDescription) })
+
+    await coordinator.handleHotKey()
+
+    #expect(selections.map(\.target) == [words[1]])
+    #expect(errors == [OCRLookupError.translationUnavailable.localizedDescription])
 }
 
 @Test @MainActor
@@ -146,7 +173,7 @@ func selectionArrivesBeforeTranslationAndTranslationReceivesThePromptInput() asy
             #expect(translation == expected)
             events.append("translation")
         },
-        onResult: { selection in
+        onResult: { selection, _ in
             #expect(selection.target == words[1])
             events.append("selection")
         }
@@ -185,7 +212,7 @@ func translationFailureKeepsTheSelectionAndNextLookupRecovers() async throws {
         translator: translator,
         recognizer: recognizer,
         onTranslation: { translations.append($0) },
-        onResult: { selections.append($0) }
+        onResult: { selection, _ in selections.append(selection) }
     )
     let coordinator = try makeOCRCoordinator(flow: flow, onError: { errors.append($0.localizedDescription) })
 
@@ -216,6 +243,10 @@ private func makeOCRDisplay() throws -> CapturedDisplayFrame {
         displayID: 7,
         displayFrame: CGRect(x: 0, y: 0, width: 100, height: 100)
     )
+}
+
+private func makeOCRTranslation() -> Translation {
+    Translation(lemma: "target", translation: "цель", partOfSpeech: "noun", note: "")
 }
 
 private func makeOCRWords() -> [RecognizedWord] {

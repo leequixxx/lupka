@@ -1,0 +1,117 @@
+import AppKit
+import LupkaCore
+import SwiftUI
+
+@MainActor
+protocol PopupDismissing: AnyObject {
+    var isVisible: Bool { get }
+    func dismiss()
+}
+
+@MainActor
+protocol PopupPresenting: PopupDismissing {
+    func showLoading(for selection: WordSelection, at pointer: CGPoint)
+    func showTranslation(_ translation: LupkaCore.Translation)
+    func showError(_ error: Error)
+}
+
+@MainActor
+final class PopupController: PopupPresenting {
+    private let saveHandler: PopupModel.SaveHandler?
+    private let containsLemma: (String) -> Bool
+    private var panel: PopupPanel?
+    private var model: PopupModel?
+    private var escapeMonitor: Any?
+
+    init(
+        saveHandler: PopupModel.SaveHandler? = nil,
+        containsLemma: @escaping (String) -> Bool = { _ in false }
+    ) {
+        self.saveHandler = saveHandler
+        self.containsLemma = containsLemma
+    }
+
+    var isVisible: Bool {
+        panel?.isVisible == true
+    }
+
+    func showLoading(for selection: WordSelection, at pointer: CGPoint) {
+        let model = makeModel(selection: selection)
+        present(model, near: appKitPoint(fromCoreGraphicsPoint: pointer))
+    }
+
+    func showTranslation(_ translation: LupkaCore.Translation) {
+        guard isVisible else {
+            return
+        }
+        model?.showTranslation(translation)
+    }
+
+    func showError(_ error: Error) {
+        if let model, isVisible {
+            model.showError(error)
+            return
+        }
+
+        let model = makeModel()
+        present(model, near: NSEvent.mouseLocation)
+        model.showError(error)
+    }
+
+    func dismiss() {
+        if let escapeMonitor {
+            NSEvent.removeMonitor(escapeMonitor)
+            self.escapeMonitor = nil
+        }
+        model?.invalidate()
+        model = nil
+        panel?.close()
+        panel = nil
+    }
+
+    private func makeModel(selection: WordSelection? = nil) -> PopupModel {
+        PopupModel(
+            selection: selection,
+            saveHandler: saveHandler,
+            containsLemma: containsLemma,
+            onDismiss: { [weak self] in
+                self?.dismiss()
+            }
+        )
+    }
+
+    private func present(_ model: PopupModel, near pointer: CGPoint) {
+        dismiss()
+        self.model = model
+
+        let contentView = NSHostingView(rootView: PopupView(model: model))
+        contentView.frame = NSRect(origin: .zero, size: contentView.fittingSize)
+        let panel = PopupPanel(
+            contentRect: contentView.frame,
+            contentView: contentView,
+            onClose: { [weak self] in
+                self?.dismiss()
+            }
+        )
+        self.panel = panel
+        escapeMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard event.keyCode == 53 else {
+                return
+            }
+            Task { @MainActor in
+                self?.dismiss()
+            }
+        }
+        panel.show(near: pointer)
+    }
+
+    private func appKitPoint(fromCoreGraphicsPoint point: CGPoint) -> CGPoint {
+        guard let primaryScreen = NSScreen.screens.first else {
+            return NSEvent.mouseLocation
+        }
+        return DisplayCoordinateConverter.appKitPoint(
+            fromCoreGraphicsPoint: point,
+            primaryScreenHeight: primaryScreen.frame.height
+        )
+    }
+}

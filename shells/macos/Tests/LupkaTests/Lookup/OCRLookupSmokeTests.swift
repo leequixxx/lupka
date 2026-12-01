@@ -32,7 +32,7 @@ func realVisionLookupSelectsKnownWordAndSourceLine() async throws {
     let flow = OCRLookupFlow(
         recognitionLanguages: ["en-US"],
         recognizer: recognizer,
-        onResult: { selections.append($0) }
+        onResult: { selection, _ in selections.append(selection) }
     )
 
     try await flow.lookup(capture)

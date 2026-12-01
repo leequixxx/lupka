@@ -16,6 +16,18 @@ func appKitPointerConvertsToTopLeftCoordinates() {
 
     #expect(primaryDisplayPoint == CGPoint(x: 100, y: 980))
     #expect(displayAbovePoint == CGPoint(x: 100, y: -120))
+    #expect(
+        DisplayCoordinateConverter.appKitPoint(
+            fromCoreGraphicsPoint: primaryDisplayPoint,
+            primaryScreenHeight: 1_080
+        ) == CGPoint(x: 100, y: 100)
+    )
+    #expect(
+        DisplayCoordinateConverter.appKitPoint(
+            fromCoreGraphicsPoint: displayAbovePoint,
+            primaryScreenHeight: 1_080
+        ) == CGPoint(x: 100, y: 1_200)
+    )
 }
 
 @Test

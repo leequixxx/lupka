@@ -40,6 +40,47 @@ final class RecordingLookupFlow: LookupFlow {
     }
 }
 
+@MainActor
+final class StubPopup: PopupDismissing {
+    private(set) var isVisible: Bool
+    private(set) var dismissalCount = 0
+
+    init(isVisible: Bool) {
+        self.isVisible = isVisible
+    }
+
+    func dismiss() {
+        dismissalCount += 1
+        isVisible = false
+    }
+}
+
+@Test @MainActor
+func repeatedHotKeyDismissesPopupWithoutStartingAnotherLookup() async throws {
+    let capturer = StubCapturer(result: .success([try makeDisplay(displayID: 7)]))
+    let lookupFlow = RecordingLookupFlow()
+    let popup = StubPopup(isVisible: true)
+    let coordinator = LookupCoordinator(
+        capturer: capturer,
+        pointerLocator: StubPointerLocator(displayID: 7),
+        lookupFlow: lookupFlow,
+        onError: { _ in Issue.record("Unexpected lookup error") },
+        popup: popup
+    )
+
+    await coordinator.handleHotKey()
+
+    #expect(popup.dismissalCount == 1)
+    #expect(popup.isVisible == false)
+    #expect(capturer.callCount == 0)
+    #expect(lookupFlow.captures.isEmpty)
+
+    await coordinator.handleHotKey()
+
+    #expect(capturer.callCount == 1)
+    #expect(lookupFlow.captures.count == 1)
+}
+
 @Test @MainActor
 func coordinatorPassesDisplayFramesAndPointerToLookupFlow() async throws {
     let displays = [

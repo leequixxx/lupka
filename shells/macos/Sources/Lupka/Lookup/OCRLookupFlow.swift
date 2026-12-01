@@ -3,9 +3,15 @@ import LupkaCore
 
 enum OCRLookupError: LocalizedError {
     case noWordUnderPointer
+    case translationUnavailable
 
     var errorDescription: String? {
-        "No word was found under the pointer. Move the pointer over a word and try again."
+        switch self {
+        case .noWordUnderPointer:
+            "No word was found under the pointer. Move the pointer over a word and try again."
+        case .translationUnavailable:
+            "Translation is not configured. Set the OpenAI-compatible provider settings and try again."
+        }
     }
 }
 
@@ -18,7 +24,7 @@ final class OCRLookupFlow: LookupFlow {
     private let targetLanguage: String
     private let translator: (any Translating)?
     private let onTranslation: (Translation) -> Void
-    private let onResult: (WordSelection) -> Void
+    private let onResult: (WordSelection, CGPoint) -> Void
 
     init(
         recognitionLanguages: [String],
@@ -28,7 +34,7 @@ final class OCRLookupFlow: LookupFlow {
         recognizer: (any TextRecognizing)? = nil,
         selector: HoverWordSelector = HoverWordSelector(),
         onTranslation: @escaping (Translation) -> Void = { _ in },
-        onResult: @escaping (WordSelection) -> Void
+        onResult: @escaping (WordSelection, CGPoint) -> Void
     ) {
         self.recognitionLanguages = recognitionLanguages
         self.sourceLanguage = sourceLanguage
@@ -50,7 +56,7 @@ final class OCRLookupFlow: LookupFlow {
         guard let selection = selector.select(words: words, in: capture) else {
             throw OCRLookupError.noWordUnderPointer
         }
-        onResult(selection)
+        onResult(selection, capture.pointer)
         guard let translator else {
             return
         }

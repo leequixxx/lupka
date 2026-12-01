@@ -1,0 +1,121 @@
+import Combine
+import Foundation
+import LupkaCore
+
+enum PopupState: Equatable {
+    case loading
+    case translated
+    case saved
+    case alreadySaved
+    case error(String)
+}
+
+enum PopupSaveOutcome {
+    case saved
+    case alreadySaved
+}
+
+enum PopupInteractionError: LocalizedError {
+    case backlogUnavailable
+
+    var errorDescription: String? {
+        "Backlog saving is not configured yet."
+    }
+}
+
+@MainActor
+final class PopupModel: ObservableObject {
+    typealias SaveHandler = (WordSelection, Translation) async throws -> PopupSaveOutcome
+
+    @Published private(set) var state: PopupState = .loading
+    @Published private(set) var translation: Translation?
+    @Published private(set) var isSaving = false
+
+    let selection: WordSelection?
+
+    private let saveHandler: SaveHandler?
+    private let containsLemma: (String) -> Bool
+    private let errorDismissalDelay: TimeInterval
+    private let onDismiss: () -> Void
+    private var errorDismissalTask: Task<Void, Never>?
+
+    init(
+        selection: WordSelection? = nil,
+        saveHandler: SaveHandler? = nil,
+        containsLemma: @escaping (String) -> Bool = { _ in false },
+        errorDismissalDelay: TimeInterval = 2.5,
+        onDismiss: @escaping () -> Void = {}
+    ) {
+        self.selection = selection
+        self.saveHandler = saveHandler
+        self.containsLemma = containsLemma
+        self.errorDismissalDelay = errorDismissalDelay
+        self.onDismiss = onDismiss
+    }
+
+    func showTranslation(_ translation: Translation) {
+        guard state == .loading, selection != nil else {
+            return
+        }
+        self.translation = translation
+        state = containsLemma(translation.lemma) ? .alreadySaved : .translated
+    }
+
+    func save() async {
+        guard state == .translated, !isSaving,
+              let selection, let translation else {
+            return
+        }
+        guard let saveHandler else {
+            showError(PopupInteractionError.backlogUnavailable)
+            return
+        }
+
+        isSaving = true
+        defer { isSaving = false }
+        do {
+            switch try await saveHandler(selection, translation) {
+            case .saved:
+                state = .saved
+            case .alreadySaved:
+                state = .alreadySaved
+            }
+        } catch {
+            showError(error)
+        }
+    }
+
+    func showError(_ error: Error) {
+        showError(message: error.localizedDescription)
+    }
+
+    func showError(message: String) {
+        invalidateErrorDismissal()
+        state = .error(message)
+        errorDismissalTask = Task { [weak self, errorDismissalDelay] in
+            do {
+                try await Task.sleep(nanoseconds: UInt64(errorDismissalDelay * 1_000_000_000))
+            } catch {
+                return
+            }
+            guard !Task.isCancelled else {
+                return
+            }
+            self?.dismiss()
+        }
+    }
+
+    func dismiss() {
+        invalidate()
+        onDismiss()
+    }
+
+    func invalidate() {
+        invalidateErrorDismissal()
+    }
+
+    private func invalidateErrorDismissal() {
+        errorDismissalTask?.cancel()
+        errorDismissalTask = nil
+    }
+}

@@ -4,7 +4,7 @@ Thanks for helping build Lupka. Contributions to code, documentation, architectu
 
 ## Before you start
 
-Lupka is at an early implementation stage. The macOS shell has an on-device OCR lookup flow and an OpenAI-compatible translation path backed by Keychain, but popups, backlog saving, stable releases, and installation are not implemented yet. Use the canonical development commands documented in `AGENTS.md`.
+Lupka is at an early implementation stage. The macOS shell has an on-device OCR lookup flow, an OpenAI-compatible translation path backed by Keychain, and a non-activating popup, but backlog saving, stable releases, and installation are not implemented yet. Use the canonical development commands documented in `AGENTS.md`.
 
 - Search existing issues and pull requests before opening another one.
 - Read `docs/spec.md` and the ADRs relevant to your change.
