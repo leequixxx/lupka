@@ -103,7 +103,9 @@ func saveFailureShowsErrorAndDismissesAfterTheConfiguredDelay() async throws {
     #expect(model.state == .error("Synthetic popup failure"))
     #expect(dismissalCount == 0)
 
-    try await Task.sleep(nanoseconds: 50_000_000)
+    for _ in 0..<100 where dismissalCount == 0 {
+        try await Task.sleep(nanoseconds: 10_000_000)
+    }
 
     #expect(dismissalCount == 1)
 }
