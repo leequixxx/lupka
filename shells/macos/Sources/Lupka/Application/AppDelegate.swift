@@ -4,12 +4,18 @@ import Foundation
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let coordinator: LookupCoordinator
+    private let popup: (any PopupDismissing)?
     private let hotKey: CarbonHotKey
     private let onError: (Error) -> Void
 
-    init(coordinator: LookupCoordinator, onError: @escaping (Error) -> Void) {
+    init(
+        coordinator: LookupCoordinator,
+        onError: @escaping (Error) -> Void,
+        popup: (any PopupDismissing)? = nil
+    ) {
         self.coordinator = coordinator
         self.onError = onError
+        self.popup = popup
         hotKey = CarbonHotKey {
             Task {
                 await coordinator.handleHotKey()
@@ -27,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        popup?.dismiss()
         hotKey.stop()
     }
 }

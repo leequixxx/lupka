@@ -11,21 +11,28 @@ final class LookupCoordinator {
     private let pointerLocator: any PointerLocating
     private let lookupFlow: any LookupFlow
     private let onError: (Error) -> Void
+    private let popup: (any PopupDismissing)?
     private var isLookupInProgress = false
 
     init(
         capturer: any ScreenCapturing,
         pointerLocator: any PointerLocating,
         lookupFlow: any LookupFlow,
-        onError: @escaping (Error) -> Void
+        onError: @escaping (Error) -> Void,
+        popup: (any PopupDismissing)? = nil
     ) {
         self.capturer = capturer
         self.pointerLocator = pointerLocator
         self.lookupFlow = lookupFlow
         self.onError = onError
+        self.popup = popup
     }
 
     func handleHotKey() async {
+        if let popup, popup.isVisible {
+            popup.dismiss()
+            return
+        }
         guard !isLookupInProgress else {
             return
         }

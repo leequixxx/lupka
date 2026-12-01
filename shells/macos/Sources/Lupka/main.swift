@@ -25,8 +25,9 @@ if let baseURL = environment["LUPKA_OPENAI_BASE_URL"], let model = environment["
         }
     )
 } else {
-    translator = nil
+    translator = UnavailableTranslationService()
 }
+let popupController = PopupController()
 let coordinator = LookupCoordinator(
     capturer: ScreenCaptureService(),
     pointerLocator: PointerLocator(),
@@ -35,11 +36,22 @@ let coordinator = LookupCoordinator(
         sourceLanguage: environment["LUPKA_SOURCE_LANGUAGE"] ?? "English",
         targetLanguage: environment["LUPKA_TARGET_LANGUAGE"] ?? "Russian",
         translator: translator,
-        onTranslation: { _ in },
-        onResult: { _ in }
+        onTranslation: { translation in
+            popupController.showTranslation(translation)
+        },
+        onResult: { selection, pointer in
+            popupController.showLoading(for: selection, at: pointer)
+        }
     ),
-    onError: presentError
+    onError: { error in
+        popupController.showError(error)
+    },
+    popup: popupController
 )
-let delegate = AppDelegate(coordinator: coordinator, onError: presentError)
+let delegate = AppDelegate(
+    coordinator: coordinator,
+    onError: presentError,
+    popup: popupController
+)
 application.delegate = delegate
 application.run()
