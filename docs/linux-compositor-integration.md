@@ -64,6 +64,8 @@ A transparent layer-shell surface can provide both popup presentation and pointe
 
 Layer surfaces receive pointer events normally unless their input region excludes them. See the [layer-shell protocol](https://wayland.app/protocols/wlr-layer-shell-unstable-v1) and the [Wayland pointer specification](https://wayland.freedesktop.org/docs/html/apa.html).
 
+Do not assume that mapping an overlay beneath an already stationary pointer produces an immediate `pointer.enter` with identical timing on every compositor. Verify this behavior and define a timeout or fallback before relying on the overlay for hover lookup.
+
 The overlay must not silently become a persistent input grab. Investigate non-focused keyboard interactivity, a minimal input region, immediate dismissal, and behavior when a lookup fails before the popup appears. A fullscreen window on a compositor without layer-shell is a separate fallback and may change focus, workspace, or fullscreen state; it must not be presented as equivalent without testing.
 
 ## Coordinate and display mapping
@@ -88,6 +90,7 @@ Each scenario should check:
 - hotkey activation while another application has focus;
 - initial permission and successful session restoration;
 - pointer-coordinate accuracy at integer and fractional scales;
+- immediate `pointer.enter` delivery when an overlay appears beneath a stationary pointer;
 - multi-monitor origins and output-to-stream mapping;
 - popup visibility, focus preservation, and dismissal;
 - fullscreen and game behavior;
