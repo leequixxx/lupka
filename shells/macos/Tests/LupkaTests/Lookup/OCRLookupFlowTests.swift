@@ -69,9 +69,9 @@ func hotKeyRunsOCRWithProfileLanguagesAndReturnsStructuredSelection() async thro
         recognitionLanguages: ["en-US", "pl-PL"],
         translator: StubTranslator(results: [.success(makeOCRTranslation())]),
         recognizer: recognizer,
-        onResult: { selection, pointer in
+        onResult: { selection, capture in
             selections.append(selection)
-            resultPointers.append(pointer)
+            resultPointers.append(capture.pointer)
         }
     )
     let coordinator = try makeOCRCoordinator(

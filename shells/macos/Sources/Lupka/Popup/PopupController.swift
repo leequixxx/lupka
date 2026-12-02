@@ -10,21 +10,23 @@ protocol PopupDismissing: AnyObject {
 
 @MainActor
 protocol PopupPresenting: PopupDismissing {
-    func showLoading(for selection: WordSelection, at pointer: CGPoint)
+    func showLoading(for selection: WordSelection, in capture: LookupCapture, at pointer: CGPoint)
     func showTranslation(_ translation: LupkaCore.Translation)
     func showError(_ error: Error)
 }
 
 @MainActor
 final class PopupController: PopupPresenting {
-    private let saveHandler: PopupModel.SaveHandler?
+    typealias SaveHandler = (LookupCapture, WordSelection, LupkaCore.Translation) async throws -> PopupSaveOutcome
+
+    private let saveHandler: SaveHandler?
     private let containsLemma: (String) -> Bool
     private var panel: PopupPanel?
     private var model: PopupModel?
     private var escapeMonitor: Any?
 
     init(
-        saveHandler: PopupModel.SaveHandler? = nil,
+        saveHandler: SaveHandler? = nil,
         containsLemma: @escaping (String) -> Bool = { _ in false }
     ) {
         self.saveHandler = saveHandler
@@ -35,8 +37,8 @@ final class PopupController: PopupPresenting {
         panel?.isVisible == true
     }
 
-    func showLoading(for selection: WordSelection, at pointer: CGPoint) {
-        let model = makeModel(selection: selection)
+    func showLoading(for selection: WordSelection, in capture: LookupCapture, at pointer: CGPoint) {
+        let model = makeModel(selection: selection, capture: capture)
         present(model, near: appKitPoint(fromCoreGraphicsPoint: pointer))
     }
 
@@ -69,10 +71,21 @@ final class PopupController: PopupPresenting {
         panel = nil
     }
 
-    private func makeModel(selection: WordSelection? = nil) -> PopupModel {
-        PopupModel(
+    private func makeModel(
+        selection: WordSelection? = nil,
+        capture: LookupCapture? = nil
+    ) -> PopupModel {
+        let popupSaveHandler: PopupModel.SaveHandler?
+        if let capture, let saveHandler = self.saveHandler {
+            popupSaveHandler = { selection, translation in
+                try await saveHandler(capture, selection, translation)
+            }
+        } else {
+            popupSaveHandler = nil
+        }
+        return PopupModel(
             selection: selection,
-            saveHandler: saveHandler,
+            saveHandler: popupSaveHandler,
             containsLemma: containsLemma,
             onDismiss: { [weak self] in
                 self?.dismiss()

@@ -6,7 +6,7 @@ import Testing
 @testable import Lupka
 
 @Test @MainActor
-func popupControllerPresentsWithoutChangingTheKeyWindow() {
+func popupControllerPresentsWithoutChangingTheKeyWindow() throws {
     let application = NSApplication.shared
     let previousKeyWindow = application.keyWindow
     let controller = PopupController()
@@ -21,6 +21,7 @@ func popupControllerPresentsWithoutChangingTheKeyWindow() {
             ),
             sourceLine: "left target right"
         ),
+        in: try makePopupControllerCapture(),
         at: CGPoint(x: 100, y: 100)
     )
 
@@ -29,7 +30,7 @@ func popupControllerPresentsWithoutChangingTheKeyWindow() {
 }
 
 @Test @MainActor
-func translationDoesNotReopenADismissedPopup() {
+func translationDoesNotReopenADismissedPopup() throws {
     let controller = PopupController()
     defer { controller.dismiss() }
     controller.showLoading(
@@ -41,6 +42,7 @@ func translationDoesNotReopenADismissedPopup() {
             ),
             sourceLine: "left target right"
         ),
+        in: try makePopupControllerCapture(),
         at: CGPoint(x: 100, y: 100)
     )
     controller.dismiss()
@@ -50,4 +52,19 @@ func translationDoesNotReopenADismissedPopup() {
     )
 
     #expect(controller.isVisible == false)
+}
+
+
+private func makePopupControllerCapture() throws -> LookupCapture {
+    LookupCapture(
+        displays: [
+            CapturedDisplayFrame(
+                image: try makeImage(width: 400, height: 300),
+                displayID: 7,
+                displayFrame: CGRect(x: 0, y: 0, width: 400, height: 300)
+            ),
+        ],
+        pointer: CGPoint(x: 100, y: 100),
+        pointerDisplayID: 7
+    )
 }

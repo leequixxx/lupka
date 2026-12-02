@@ -1,7 +1,14 @@
+mod crop;
 mod provider;
+mod sink;
 mod translation;
 
+pub use crop::{CropError, ImageRect, PixelRect, word_crop_rect};
 pub use provider::{OpenAIProviderConfig, TranslationRequest, translate_with_openai};
+pub use sink::{
+    AddOutcome, LookupEntry, MarkdownSink, Sink, SinkError, image_path_for_lemma,
+    markdown_sink_add, markdown_sink_contains,
+};
 pub use translation::{Translation, TranslationError};
 
 uniffi::setup_scaffolding!();
