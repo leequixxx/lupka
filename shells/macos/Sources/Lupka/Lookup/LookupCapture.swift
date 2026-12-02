@@ -5,6 +5,19 @@ struct LookupCapture {
     let displays: [CapturedDisplayFrame]
     let pointer: CGPoint
     let pointerDisplayID: CGDirectDisplayID
+    let sourceApp: String
+
+    init(
+        displays: [CapturedDisplayFrame],
+        pointer: CGPoint,
+        pointerDisplayID: CGDirectDisplayID,
+        sourceApp: String = ""
+    ) {
+        self.displays = displays
+        self.pointer = pointer
+        self.pointerDisplayID = pointerDisplayID
+        self.sourceApp = sourceApp
+    }
 
     var desktopFrame: CGRect {
         displays.reduce(CGRect.null) { desktopFrame, display in

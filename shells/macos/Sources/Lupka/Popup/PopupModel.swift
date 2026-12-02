@@ -10,7 +10,7 @@ enum PopupState: Equatable {
     case error(String)
 }
 
-enum PopupSaveOutcome {
+enum PopupSaveOutcome: Equatable {
     case saved
     case alreadySaved
 }

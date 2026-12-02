@@ -249,9 +249,59 @@ RustBuffer uniffi_lupka_core_fn_func_core_info(RustCallStatus *_Nonnull out_stat
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_WORD_CROP_RECT
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_WORD_CROP_RECT
+RustBuffer uniffi_lupka_core_fn_func_word_crop_rect(RustBuffer word, uint32_t frame_width, uint32_t frame_height, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_TRANSLATE_WITH_OPENAI
 #define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_TRANSLATE_WITH_OPENAI
 RustBuffer uniffi_lupka_core_fn_func_translate_with_openai(RustBuffer config, RustBuffer request, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_IMAGE_PATH_FOR_LEMMA
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_IMAGE_PATH_FOR_LEMMA
+RustBuffer uniffi_lupka_core_fn_func_image_path_for_lemma(RustBuffer images_dir, RustBuffer lemma, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_CSV_SINK_ADD
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_CSV_SINK_ADD
+RustBuffer uniffi_lupka_core_fn_func_csv_sink_add(RustBuffer path, RustBuffer entry, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_CSV_SINK_CONTAINS
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_CSV_SINK_CONTAINS
+int8_t uniffi_lupka_core_fn_func_csv_sink_contains(RustBuffer path, RustBuffer lemma, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_JSON_SINK_ADD
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_JSON_SINK_ADD
+RustBuffer uniffi_lupka_core_fn_func_json_sink_add(RustBuffer path, RustBuffer entry, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_JSON_SINK_CONTAINS
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_JSON_SINK_CONTAINS
+int8_t uniffi_lupka_core_fn_func_json_sink_contains(RustBuffer path, RustBuffer lemma, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_JSONL_SINK_ADD
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_JSONL_SINK_ADD
+RustBuffer uniffi_lupka_core_fn_func_jsonl_sink_add(RustBuffer path, RustBuffer entry, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_JSONL_SINK_CONTAINS
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_JSONL_SINK_CONTAINS
+int8_t uniffi_lupka_core_fn_func_jsonl_sink_contains(RustBuffer path, RustBuffer lemma, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_MARKDOWN_SINK_ADD
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_MARKDOWN_SINK_ADD
+RustBuffer uniffi_lupka_core_fn_func_markdown_sink_add(RustBuffer path, RustBuffer entry, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_MARKDOWN_SINK_CONTAINS
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_MARKDOWN_SINK_CONTAINS
+int8_t uniffi_lupka_core_fn_func_markdown_sink_contains(RustBuffer path, RustBuffer lemma, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_FFI_LUPKA_CORE_RUSTBUFFER_ALLOC
@@ -520,9 +570,69 @@ uint16_t uniffi_lupka_core_checksum_func_core_info(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_WORD_CROP_RECT
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_WORD_CROP_RECT
+uint16_t uniffi_lupka_core_checksum_func_word_crop_rect(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_TRANSLATE_WITH_OPENAI
 #define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_TRANSLATE_WITH_OPENAI
 uint16_t uniffi_lupka_core_checksum_func_translate_with_openai(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_IMAGE_PATH_FOR_LEMMA
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_IMAGE_PATH_FOR_LEMMA
+uint16_t uniffi_lupka_core_checksum_func_image_path_for_lemma(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_CSV_SINK_ADD
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_CSV_SINK_ADD
+uint16_t uniffi_lupka_core_checksum_func_csv_sink_add(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_CSV_SINK_CONTAINS
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_CSV_SINK_CONTAINS
+uint16_t uniffi_lupka_core_checksum_func_csv_sink_contains(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_JSON_SINK_ADD
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_JSON_SINK_ADD
+uint16_t uniffi_lupka_core_checksum_func_json_sink_add(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_JSON_SINK_CONTAINS
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_JSON_SINK_CONTAINS
+uint16_t uniffi_lupka_core_checksum_func_json_sink_contains(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_JSONL_SINK_ADD
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_JSONL_SINK_ADD
+uint16_t uniffi_lupka_core_checksum_func_jsonl_sink_add(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_JSONL_SINK_CONTAINS
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_JSONL_SINK_CONTAINS
+uint16_t uniffi_lupka_core_checksum_func_jsonl_sink_contains(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_MARKDOWN_SINK_ADD
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_MARKDOWN_SINK_ADD
+uint16_t uniffi_lupka_core_checksum_func_markdown_sink_add(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_MARKDOWN_SINK_CONTAINS
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_MARKDOWN_SINK_CONTAINS
+uint16_t uniffi_lupka_core_checksum_func_markdown_sink_contains(void
     
 );
 #endif

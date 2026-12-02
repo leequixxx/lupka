@@ -503,6 +503,62 @@ fileprivate struct FfiConverterUInt16: FfiConverterPrimitive {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterUInt32: FfiConverterPrimitive {
+    typealias FfiType = UInt32
+    typealias SwiftType = UInt32
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt32 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterDouble: FfiConverterPrimitive {
+    typealias FfiType = Double
+    typealias SwiftType = Double
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Double {
+        return try lift(readDouble(&buf))
+    }
+
+    public static func write(_ value: Double, into buf: inout [UInt8]) {
+        writeDouble(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterBool : FfiConverter {
+    typealias FfiType = Int8
+    typealias SwiftType = Bool
+
+    public static func lift(_ value: Int8) throws -> Bool {
+        return value != 0
+    }
+
+    public static func lower(_ value: Bool) -> Int8 {
+        return value ? 1 : 0
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Bool {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: Bool, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterString: FfiConverter {
     typealias SwiftType = String
     typealias FfiType = RustBuffer
@@ -601,6 +657,146 @@ public func FfiConverterTypeCoreInfo_lift(_ buf: RustBuffer) throws -> CoreInfo 
 }
 
 
+public struct ImageRect: Equatable, Hashable {
+    public let x: Double
+    public let y: Double
+    public let width: Double
+    public let height: Double
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(x: Double, y: Double, width: Double, height: Double) {
+        self.x = x
+        self.y = y
+        self.width = width
+        self.height = height
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension ImageRect: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeImageRect: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ImageRect {
+        return
+            try ImageRect(
+                x: FfiConverterDouble.read(from: &buf), 
+                y: FfiConverterDouble.read(from: &buf), 
+                width: FfiConverterDouble.read(from: &buf), 
+                height: FfiConverterDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ImageRect, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.x, into: &buf)
+        FfiConverterDouble.write(value.y, into: &buf)
+        FfiConverterDouble.write(value.width, into: &buf)
+        FfiConverterDouble.write(value.height, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeImageRect_lift(_ buf: RustBuffer) throws -> ImageRect {
+    return try FfiConverterTypeImageRect.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeImageRect_lower(_ value: ImageRect) -> RustBuffer {
+    return FfiConverterTypeImageRect.lower(value)
+}
+
+
+public struct LookupEntry: Equatable, Hashable {
+    public let lemma: String
+    public let translation: String
+    public let partOfSpeech: String
+    public let note: String
+    public let context: String
+    public let sourceApp: String
+    public let imagePath: String?
+    public let timestamp: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(lemma: String, translation: String, partOfSpeech: String, note: String, context: String, sourceApp: String, imagePath: String?, timestamp: String) {
+        self.lemma = lemma
+        self.translation = translation
+        self.partOfSpeech = partOfSpeech
+        self.note = note
+        self.context = context
+        self.sourceApp = sourceApp
+        self.imagePath = imagePath
+        self.timestamp = timestamp
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension LookupEntry: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeLookupEntry: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> LookupEntry {
+        return
+            try LookupEntry(
+                lemma: FfiConverterString.read(from: &buf), 
+                translation: FfiConverterString.read(from: &buf), 
+                partOfSpeech: FfiConverterString.read(from: &buf), 
+                note: FfiConverterString.read(from: &buf), 
+                context: FfiConverterString.read(from: &buf), 
+                sourceApp: FfiConverterString.read(from: &buf), 
+                imagePath: FfiConverterOptionString.read(from: &buf), 
+                timestamp: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: LookupEntry, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.lemma, into: &buf)
+        FfiConverterString.write(value.translation, into: &buf)
+        FfiConverterString.write(value.partOfSpeech, into: &buf)
+        FfiConverterString.write(value.note, into: &buf)
+        FfiConverterString.write(value.context, into: &buf)
+        FfiConverterString.write(value.sourceApp, into: &buf)
+        FfiConverterOptionString.write(value.imagePath, into: &buf)
+        FfiConverterString.write(value.timestamp, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeLookupEntry_lift(_ buf: RustBuffer) throws -> LookupEntry {
+    return try FfiConverterTypeLookupEntry.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeLookupEntry_lower(_ value: LookupEntry) -> RustBuffer {
+    return FfiConverterTypeLookupEntry.lower(value)
+}
+
+
 public struct OpenAiProviderConfig: Equatable, Hashable {
     public let baseUrl: String
     public let apiKey: String
@@ -660,6 +856,68 @@ public func FfiConverterTypeOpenAIProviderConfig_lift(_ buf: RustBuffer) throws 
 #endif
 @Sendable public func FfiConverterTypeOpenAIProviderConfig_lower(_ value: OpenAiProviderConfig) -> RustBuffer {
     return FfiConverterTypeOpenAIProviderConfig.lower(value)
+}
+
+
+public struct PixelRect: Equatable, Hashable {
+    public let x: UInt32
+    public let y: UInt32
+    public let width: UInt32
+    public let height: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(x: UInt32, y: UInt32, width: UInt32, height: UInt32) {
+        self.x = x
+        self.y = y
+        self.width = width
+        self.height = height
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension PixelRect: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePixelRect: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PixelRect {
+        return
+            try PixelRect(
+                x: FfiConverterUInt32.read(from: &buf), 
+                y: FfiConverterUInt32.read(from: &buf), 
+                width: FfiConverterUInt32.read(from: &buf), 
+                height: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PixelRect, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.x, into: &buf)
+        FfiConverterUInt32.write(value.y, into: &buf)
+        FfiConverterUInt32.write(value.width, into: &buf)
+        FfiConverterUInt32.write(value.height, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePixelRect_lift(_ buf: RustBuffer) throws -> PixelRect {
+    return try FfiConverterTypePixelRect.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypePixelRect_lower(_ value: PixelRect) -> RustBuffer {
+    return FfiConverterTypePixelRect.lower(value)
 }
 
 
@@ -784,6 +1042,242 @@ public func FfiConverterTypeTranslationRequest_lift(_ buf: RustBuffer) throws ->
 #endif
 @Sendable public func FfiConverterTypeTranslationRequest_lower(_ value: TranslationRequest) -> RustBuffer {
     return FfiConverterTypeTranslationRequest.lower(value)
+}
+
+
+
+public enum AddOutcome: Equatable, Hashable {
+    
+    case added
+    case duplicate
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension AddOutcome: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAddOutcome: FfiConverterRustBuffer {
+    typealias SwiftType = AddOutcome
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AddOutcome {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .added
+        
+        case 2: return .duplicate
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: AddOutcome, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .added:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .duplicate:
+            writeInt(&buf, Int32(2))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAddOutcome_lift(_ buf: RustBuffer) throws -> AddOutcome {
+    return try FfiConverterTypeAddOutcome.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeAddOutcome_lower(_ value: AddOutcome) -> RustBuffer {
+    return FfiConverterTypeAddOutcome.lower(value)
+}
+
+
+
+public 
+enum CropError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
+
+    
+    
+    case InvalidGeometry(String
+    )
+
+    
+
+    
+
+    
+    public var errorDescription: String? {
+        String(reflecting: self)
+    }
+    
+}
+
+#if compiler(>=6)
+extension CropError: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCropError: FfiConverterRustBuffer {
+    typealias SwiftType = CropError
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CropError {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+
+        
+
+        
+        case 1: return .InvalidGeometry(
+            try FfiConverterString.read(from: &buf)
+            )
+
+         default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: CropError, into buf: inout [UInt8]) {
+        switch value {
+
+        
+
+        
+        
+        case let .InvalidGeometry(v1):
+            writeInt(&buf, Int32(1))
+            FfiConverterString.write(v1, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCropError_lift(_ buf: RustBuffer) throws -> CropError {
+    return try FfiConverterTypeCropError.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeCropError_lower(_ value: CropError) -> RustBuffer {
+    return FfiConverterTypeCropError.lower(value)
+}
+
+
+public 
+enum SinkError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
+
+    
+    
+    case InvalidEntry(String
+    )
+    case InvalidData(String
+    )
+    case Io(String
+    )
+
+    
+
+    
+
+    
+    public var errorDescription: String? {
+        String(reflecting: self)
+    }
+    
+}
+
+#if compiler(>=6)
+extension SinkError: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSinkError: FfiConverterRustBuffer {
+    typealias SwiftType = SinkError
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SinkError {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+
+        
+
+        
+        case 1: return .InvalidEntry(
+            try FfiConverterString.read(from: &buf)
+            )
+        case 2: return .InvalidData(
+            try FfiConverterString.read(from: &buf)
+            )
+        case 3: return .Io(
+            try FfiConverterString.read(from: &buf)
+            )
+
+         default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: SinkError, into buf: inout [UInt8]) {
+        switch value {
+
+        
+
+        
+        
+        case let .InvalidEntry(v1):
+            writeInt(&buf, Int32(1))
+            FfiConverterString.write(v1, into: &buf)
+            
+        
+        case let .InvalidData(v1):
+            writeInt(&buf, Int32(2))
+            FfiConverterString.write(v1, into: &buf)
+            
+        
+        case let .Io(v1):
+            writeInt(&buf, Int32(3))
+            FfiConverterString.write(v1, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSinkError_lift(_ buf: RustBuffer) throws -> SinkError {
+    return try FfiConverterTypeSinkError.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeSinkError_lower(_ value: SinkError) -> RustBuffer {
+    return FfiConverterTypeSinkError.lower(value)
 }
 
 
@@ -921,12 +1415,103 @@ public func coreInfo() -> CoreInfo  {
     )
 })
 }
+public func wordCropRect(word: ImageRect, frameWidth: UInt32, frameHeight: UInt32)throws  -> PixelRect  {
+    return try  FfiConverterTypePixelRect_lift(try rustCallWithError(FfiConverterTypeCropError_lift) {
+        uniffiCallStatus in
+    uniffi_lupka_core_fn_func_word_crop_rect(
+        FfiConverterTypeImageRect_lower(word),
+        FfiConverterUInt32.lower(frameWidth),
+        FfiConverterUInt32.lower(frameHeight),uniffiCallStatus
+    )
+})
+}
 public func translateWithOpenai(config: OpenAiProviderConfig, request: TranslationRequest)throws  -> Translation  {
     return try  FfiConverterTypeTranslation_lift(try rustCallWithError(FfiConverterTypeTranslationError_lift) {
         uniffiCallStatus in
     uniffi_lupka_core_fn_func_translate_with_openai(
         FfiConverterTypeOpenAIProviderConfig_lower(config),
         FfiConverterTypeTranslationRequest_lower(request),uniffiCallStatus
+    )
+})
+}
+public func imagePathForLemma(imagesDir: String, lemma: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeSinkError_lift) {
+        uniffiCallStatus in
+    uniffi_lupka_core_fn_func_image_path_for_lemma(
+        FfiConverterString.lower(imagesDir),
+        FfiConverterString.lower(lemma),uniffiCallStatus
+    )
+})
+}
+public func csvSinkAdd(path: String, entry: LookupEntry)throws  -> AddOutcome  {
+    return try  FfiConverterTypeAddOutcome_lift(try rustCallWithError(FfiConverterTypeSinkError_lift) {
+        uniffiCallStatus in
+    uniffi_lupka_core_fn_func_csv_sink_add(
+        FfiConverterString.lower(path),
+        FfiConverterTypeLookupEntry_lower(entry),uniffiCallStatus
+    )
+})
+}
+public func csvSinkContains(path: String, lemma: String)throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeSinkError_lift) {
+        uniffiCallStatus in
+    uniffi_lupka_core_fn_func_csv_sink_contains(
+        FfiConverterString.lower(path),
+        FfiConverterString.lower(lemma),uniffiCallStatus
+    )
+})
+}
+public func jsonSinkAdd(path: String, entry: LookupEntry)throws  -> AddOutcome  {
+    return try  FfiConverterTypeAddOutcome_lift(try rustCallWithError(FfiConverterTypeSinkError_lift) {
+        uniffiCallStatus in
+    uniffi_lupka_core_fn_func_json_sink_add(
+        FfiConverterString.lower(path),
+        FfiConverterTypeLookupEntry_lower(entry),uniffiCallStatus
+    )
+})
+}
+public func jsonSinkContains(path: String, lemma: String)throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeSinkError_lift) {
+        uniffiCallStatus in
+    uniffi_lupka_core_fn_func_json_sink_contains(
+        FfiConverterString.lower(path),
+        FfiConverterString.lower(lemma),uniffiCallStatus
+    )
+})
+}
+public func jsonlSinkAdd(path: String, entry: LookupEntry)throws  -> AddOutcome  {
+    return try  FfiConverterTypeAddOutcome_lift(try rustCallWithError(FfiConverterTypeSinkError_lift) {
+        uniffiCallStatus in
+    uniffi_lupka_core_fn_func_jsonl_sink_add(
+        FfiConverterString.lower(path),
+        FfiConverterTypeLookupEntry_lower(entry),uniffiCallStatus
+    )
+})
+}
+public func jsonlSinkContains(path: String, lemma: String)throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeSinkError_lift) {
+        uniffiCallStatus in
+    uniffi_lupka_core_fn_func_jsonl_sink_contains(
+        FfiConverterString.lower(path),
+        FfiConverterString.lower(lemma),uniffiCallStatus
+    )
+})
+}
+public func markdownSinkAdd(path: String, entry: LookupEntry)throws  -> AddOutcome  {
+    return try  FfiConverterTypeAddOutcome_lift(try rustCallWithError(FfiConverterTypeSinkError_lift) {
+        uniffiCallStatus in
+    uniffi_lupka_core_fn_func_markdown_sink_add(
+        FfiConverterString.lower(path),
+        FfiConverterTypeLookupEntry_lower(entry),uniffiCallStatus
+    )
+})
+}
+public func markdownSinkContains(path: String, lemma: String)throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeSinkError_lift) {
+        uniffiCallStatus in
+    uniffi_lupka_core_fn_func_markdown_sink_contains(
+        FfiConverterString.lower(path),
+        FfiConverterString.lower(lemma),uniffiCallStatus
     )
 })
 }
@@ -949,7 +1534,37 @@ private let initializationResult: InitializationResult = {
     if (uniffi_lupka_core_checksum_func_core_info() != 61663) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_lupka_core_checksum_func_word_crop_rect() != 64142) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_lupka_core_checksum_func_translate_with_openai() != 16587) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_lupka_core_checksum_func_image_path_for_lemma() != 36649) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_lupka_core_checksum_func_csv_sink_add() != 4382) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_lupka_core_checksum_func_csv_sink_contains() != 44879) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_lupka_core_checksum_func_json_sink_add() != 30646) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_lupka_core_checksum_func_json_sink_contains() != 52341) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_lupka_core_checksum_func_jsonl_sink_add() != 5146) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_lupka_core_checksum_func_jsonl_sink_contains() != 38287) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_lupka_core_checksum_func_markdown_sink_add() != 61856) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_lupka_core_checksum_func_markdown_sink_contains() != 61445) {
         return InitializationResult.apiChecksumMismatch
     }
 

@@ -24,7 +24,7 @@ final class OCRLookupFlow: LookupFlow {
     private let targetLanguage: String
     private let translator: (any Translating)?
     private let onTranslation: (Translation) -> Void
-    private let onResult: (WordSelection, CGPoint) -> Void
+    private let onResult: (WordSelection, LookupCapture) -> Void
 
     init(
         recognitionLanguages: [String],
@@ -34,7 +34,7 @@ final class OCRLookupFlow: LookupFlow {
         recognizer: (any TextRecognizing)? = nil,
         selector: HoverWordSelector = HoverWordSelector(),
         onTranslation: @escaping (Translation) -> Void = { _ in },
-        onResult: @escaping (WordSelection, CGPoint) -> Void
+        onResult: @escaping (WordSelection, LookupCapture) -> Void
     ) {
         self.recognitionLanguages = recognitionLanguages
         self.sourceLanguage = sourceLanguage
@@ -56,7 +56,7 @@ final class OCRLookupFlow: LookupFlow {
         guard let selection = selector.select(words: words, in: capture) else {
             throw OCRLookupError.noWordUnderPointer
         }
-        onResult(selection, capture.pointer)
+        onResult(selection, capture)
         guard let translator else {
             return
         }

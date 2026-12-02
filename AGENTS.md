@@ -10,7 +10,7 @@ Use English for all repository content and collaboration, including documentatio
 
 ## Repository state
 
-- The Rust workspace and macOS Swift package implement hotkey capture, on-device OCR, hover word/context selection, an OpenAI-compatible translation path backed by macOS Keychain, and a non-activating popup. Backlog saving is not implemented yet.
+- The Rust workspace and macOS Swift package implement hotkey capture, on-device OCR, hover word/context selection, an OpenAI-compatible translation path backed by macOS Keychain, a non-activating popup, and Markdown backlog saving with image crops and deduplication. The core provides Markdown, CSV, JSON, and JSONL sinks; the macOS bootstrap currently writes Markdown.
 - Canonical build, test, lint, and run commands are documented below. There is no stable release or installation path yet.
 - Keep `README.md` and other documentation honest about what exists. Do not describe designed behavior as implemented behavior.
 
@@ -75,7 +75,7 @@ Follow `CONTRIBUTING.md` for the complete process. The non-negotiable rules for 
 - Shells own hotkeys, screen capture, OCR, popups, credential storage, speech, and process suspension.
 - Keep the uniffi FFI boundary flat and simple: data structures and strings, no callbacks or shared ownership.
 - Use pixel-based, on-device OCR rather than application-specific text APIs.
-- Keep backlog storage open and application-independent through Markdown/CSV sinks; do not couple it to a particular notes app.
+- Keep backlog storage open and application-independent through Markdown, CSV, JSON, and JSONL sinks; do not couple it to a particular notes app.
 - Configuration inherits through `default → profile → registry preset → local patch → window`; empty fields inherit.
 
 Read the relevant ADR before changing an established decision, especially `docs/adr/0002-rust-core-and-native-shells.md`.

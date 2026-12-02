@@ -27,7 +27,22 @@ if let baseURL = environment["LUPKA_OPENAI_BASE_URL"], let model = environment["
 } else {
     translator = UnavailableTranslationService()
 }
-let popupController = PopupController()
+let backlogURL = environment["LUPKA_BACKLOG_FILE"].map {
+    URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath)
+} ?? FileManager.default.homeDirectoryForCurrentUser
+    .appendingPathComponent("Library/Application Support/Lupka/Backlog.md")
+let imagesDirectoryURL = environment["LUPKA_BACKLOG_IMAGES_DIR"].map {
+    URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath)
+} ?? backlogURL.deletingLastPathComponent().appendingPathComponent("Images")
+let backlog = MarkdownBacklog(backlogURL: backlogURL, imagesDirectoryURL: imagesDirectoryURL)
+let popupController = PopupController(
+    saveHandler: { capture, selection, translation in
+        try backlog.save(capture: capture, selection: selection, translation: translation)
+    },
+    containsLemma: { lemma in
+        (try? backlog.contains(lemma: lemma)) ?? false
+    }
+)
 let coordinator = LookupCoordinator(
     capturer: ScreenCaptureService(),
     pointerLocator: PointerLocator(),
@@ -39,10 +54,13 @@ let coordinator = LookupCoordinator(
         onTranslation: { translation in
             popupController.showTranslation(translation)
         },
-        onResult: { selection, pointer in
-            popupController.showLoading(for: selection, at: pointer)
+        onResult: { selection, capture in
+            popupController.showLoading(for: selection, in: capture, at: capture.pointer)
         }
     ),
+    sourceApp: {
+        NSWorkspace.shared.frontmostApplication?.localizedName ?? ""
+    },
     onError: { error in
         popupController.showError(error)
     },

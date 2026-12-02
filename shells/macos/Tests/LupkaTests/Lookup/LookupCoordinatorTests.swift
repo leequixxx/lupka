@@ -144,6 +144,24 @@ func coordinatorRejectsLookupWhenPointerDisplayIsNotCaptured() async throws {
     #expect(reportedMessages == [LookupCaptureError.pointerDisplayNotCaptured.localizedDescription])
 }
 
+@Test @MainActor
+func coordinatorCapturesSourceAppAtLookupTime() async throws {
+    let lookupFlow = RecordingLookupFlow()
+    var sourceApp = "Original Game"
+    let coordinator = LookupCoordinator(
+        capturer: StubCapturer(result: .success([try makeDisplay(displayID: 7)])),
+        pointerLocator: StubPointerLocator(displayID: 7),
+        lookupFlow: lookupFlow,
+        sourceApp: { sourceApp },
+        onError: { Issue.record("Unexpected capture error: \($0)") }
+    )
+
+    await coordinator.handleHotKey()
+    sourceApp = "Other Application"
+
+    #expect(lookupFlow.captures.first?.sourceApp == "Original Game")
+}
+
 private func makeDisplay(
     displayID: CGDirectDisplayID,
     x: CGFloat = 0

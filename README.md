@@ -17,7 +17,7 @@ The name comes from the informal Polish **lupka**, the diminutive of *lupa* — 
 - **Fast before clever.** The popup targets OCR results in ≤300 ms and translation in ≤1.5 s. Model selection prioritizes latency over benchmark scores.
 - **Local where possible.** OCR is on-device. Local and platform models are supported alongside user-configured cloud providers.
 - **Bring your own key.** An OpenAI-compatible provider slot covers hosted and local models, with a separate Anthropic adapter and system credential storage for keys.
-- **Open learning data.** Markdown and CSV sinks keep the backlog independent of any particular notes app or synchronization service.
+- **Open learning data.** Markdown, CSV, JSON, and JSONL sinks keep the backlog independent of any particular notes app or synchronization service.
 - **Manual when needed.** Per-window `hover`, `point`, and `region` lookup modes handle unreliable cursors and busy interfaces. Card images can use an automatic word crop, a constrained manual region, or no image at all.
 - **Native where it matters.** Native macOS and Windows shells sit on top of a shared Rust core.
 
@@ -63,13 +63,19 @@ See [ADR-0002: Rust core and native shells](docs/adr/0002-rust-core-and-native-s
 
 ## Project status
 
-Early development. On macOS 14 or later, **Control–Option–Space** captures all available displays through ScreenCaptureKit, runs on-device Apple Vision OCR, and selects the word and source line under the pointer. The bootstrap uses `en-US` OCR languages until profile management is implemented. An optional OpenAI-compatible provider translates the selection using an API key stored in macOS Keychain. A non-activating popup shows the selection, translation, and interaction states. Backlog saving is not implemented yet. There is no stable release or installation path. Expect the design and implementation to change.
+Early development. On macOS 14 or later, **Control–Option–Space** captures all available displays through ScreenCaptureKit, runs on-device Apple Vision OCR, and selects the word and source line under the pointer. The bootstrap uses `en-US` OCR languages until profile management is implemented. An optional OpenAI-compatible provider translates the selection using an API key stored in macOS Keychain. A non-activating popup shows the selection, translation, and interaction states. Saving writes a deduplicated Markdown backlog entry and a cropped PNG. There is no stable release or installation path. Expect the design and implementation to change.
 
 ## Running the macOS bootstrap
 
 Run `make run`, then press **Control–Option–Space**. Lupka requests only Screen Recording permission for capture; the Carbon hotkey does not request Accessibility permission. If you start Lupka from a terminal, macOS attributes the permission to that terminal application. Enable it in **System Settings → Privacy & Security → Screen Recording** and restart Lupka after changing the setting.
 
-The current shell passes the multi-display frame set through on-device OCR and hover word/context selection. Vision is prewarmed at launch using a synthetic text image, never a screen capture; the first lookup waits for that warm-up if it is still running. The popup shows the selected word and source line while translation is loading, then fills in the lemma, part of speech, translation, and note. Esc, ✕, or the same hotkey dismisses it without activating Lupka; errors dismiss automatically. The save action reports that backlog storage is unavailable until the sink integration is implemented. Screenshots and recognized text are not persisted or logged.
+The current shell passes the multi-display frame set through on-device OCR and hover word/context selection. Vision is prewarmed at launch using a synthetic text image, never a screen capture; the first lookup waits for that warm-up if it is still running. The popup shows the selected word and source line while translation is loading, then fills in the lemma, part of speech, translation, and note. Esc, ✕, or the same hotkey dismisses it without activating Lupka; errors dismiss automatically. Only the documented backlog entry and cropped image are persisted; original screenshots and recognized text are not logged.
+
+### Backlog storage
+
+The save action writes `lemma :: translation 📷 [image](relative/path.png)` to `~/Library/Application Support/Lupka/Backlog.md` and saves the automatic word crop to `~/Library/Application Support/Lupka/Images/<lemma>-<sha256>.png`. The explicit relative link matches each entry to its image without reconstructing the filename. Case-insensitive lemma-prefix deduplication prevents duplicate entries. Set `LUPKA_BACKLOG_FILE` or `LUPKA_BACKLOG_IMAGES_DIR` to override either location.
+
+The Rust core also exposes CSV, JSON, and JSONL sinks through uniffi. All three preserve the complete `LookupEntry`, including `imagePath`, and deduplicate independently. CSV uses `lemma,translation,pos,note,context,source,date,image` columns with standard escaping; JSON stores an array of camelCase objects, and JSONL stores one compact camelCase object per line. The macOS bootstrap currently writes only Markdown.
 
 ### Optional translation provider
 
