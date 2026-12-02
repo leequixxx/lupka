@@ -122,7 +122,7 @@ private enum BacklogImageWriter {
             throw BacklogImageError.cropFailed
         }
 
-        let imagePath = try availableImagePathForLemma(
+        let imagePath = try imagePathForLemma(
             imagesDir: imagesDirectoryURL.path,
             lemma: lemma
         )

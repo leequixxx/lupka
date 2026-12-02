@@ -1434,15 +1434,6 @@ public func translateWithOpenai(config: OpenAiProviderConfig, request: Translati
     )
 })
 }
-public func availableImagePathForLemma(imagesDir: String, lemma: String)throws  -> String  {
-    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeSinkError_lift) {
-        uniffiCallStatus in
-    uniffi_lupka_core_fn_func_available_image_path_for_lemma(
-        FfiConverterString.lower(imagesDir),
-        FfiConverterString.lower(lemma),uniffiCallStatus
-    )
-})
-}
 public func imagePathForLemma(imagesDir: String, lemma: String)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeSinkError_lift) {
         uniffiCallStatus in
@@ -1547,9 +1538,6 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_lupka_core_checksum_func_translate_with_openai() != 16587) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_lupka_core_checksum_func_available_image_path_for_lemma() != 12001) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_lupka_core_checksum_func_image_path_for_lemma() != 36649) {

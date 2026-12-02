@@ -51,7 +51,7 @@ func markdownSinkAndCropGeometryCrossTheFFIBoundary() throws {
     #expect(try markdownSinkAdd(path: backlogURL.path, entry: entry) == .added)
     #expect(try markdownSinkContains(path: backlogURL.path, lemma: "TARGET"))
     #expect(try markdownSinkAdd(path: backlogURL.path, entry: entry) == .duplicate)
-    #expect(try String(contentsOf: backlogURL, encoding: .utf8) == "target :: цель 📷\n")
+    #expect(try String(contentsOf: backlogURL, encoding: .utf8) == "target :: цель 📷 [image](Images/target.png)\n")
 
     let crop = try wordCropRect(
         word: ImageRect(x: 400, y: 300, width: 40, height: 20),
@@ -59,7 +59,9 @@ func markdownSinkAndCropGeometryCrossTheFFIBoundary() throws {
         frameHeight: 800
     )
     #expect(crop == PixelRect(x: 290, y: 180, width: 260, height: 260))
-    #expect(try imagePathForLemma(imagesDir: "Images", lemma: "Coffee / tea") == "Images/coffee-tea.png")
+    let imagePath = try imagePathForLemma(imagesDir: "Images", lemma: "Coffee / tea")
+    #expect(imagePath.hasPrefix("Images/coffee-tea-"))
+    #expect(imagePath.hasSuffix(".png"))
 }
 
 

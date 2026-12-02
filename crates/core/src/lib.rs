@@ -7,9 +7,8 @@ pub use crop::{CropError, ImageRect, PixelRect, word_crop_rect};
 pub use provider::{OpenAIProviderConfig, TranslationRequest, translate_with_openai};
 pub use sink::{
     AddOutcome, CsvSink, JsonSink, JsonlSink, LookupEntry, MarkdownSink, Sink, SinkError,
-    available_image_path_for_lemma, csv_sink_add, csv_sink_contains, image_path_for_lemma,
-    json_sink_add, json_sink_contains, jsonl_sink_add, jsonl_sink_contains, markdown_sink_add,
-    markdown_sink_contains,
+    csv_sink_add, csv_sink_contains, image_path_for_lemma, json_sink_add, json_sink_contains,
+    jsonl_sink_add, jsonl_sink_contains, markdown_sink_add, markdown_sink_contains,
 };
 pub use translation::{Translation, TranslationError};
 

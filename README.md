@@ -73,7 +73,7 @@ The current shell passes the multi-display frame set through on-device OCR and h
 
 ### Backlog storage
 
-The save action writes `lemma :: translation 📷` to `~/Library/Application Support/Lupka/Backlog.md` and saves the automatic word crop to `~/Library/Application Support/Lupka/Images/<lemma>.png`. Case-insensitive lemma-prefix deduplication prevents duplicate entries. Set `LUPKA_BACKLOG_FILE` or `LUPKA_BACKLOG_IMAGES_DIR` to override either location.
+The save action writes `lemma :: translation 📷 [image](relative/path.png)` to `~/Library/Application Support/Lupka/Backlog.md` and saves the automatic word crop to `~/Library/Application Support/Lupka/Images/<lemma>-<sha256>.png`. The explicit relative link matches each entry to its image without reconstructing the filename. Case-insensitive lemma-prefix deduplication prevents duplicate entries. Set `LUPKA_BACKLOG_FILE` or `LUPKA_BACKLOG_IMAGES_DIR` to override either location.
 
 The Rust core also exposes CSV, JSON, and JSONL sinks through uniffi. All three preserve the complete `LookupEntry`, including `imagePath`, and deduplicate independently. CSV uses `lemma,translation,pos,note,context,source,date,image` columns with standard escaping; JSON stores an array of camelCase objects, and JSONL stores one compact camelCase object per line. The macOS bootstrap currently writes only Markdown.
 

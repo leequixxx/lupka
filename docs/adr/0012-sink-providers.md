@@ -31,7 +31,7 @@ Bundle these sinks:
 
 | Sink | Status | Format |
 |---|---|---|
-| `markdown` | v1 | `lemma :: translation 📷` line in a Markdown file |
+| `markdown` | v1 | `lemma :: translation 📷 [image](relative/path.png)` line in a Markdown file |
 | `csv` | v1 | `lemma,translation,pos,note,context,source,date,image` — universal import into anything |
 | `json` | v1 | Array of complete `LookupEntry` objects with camelCase field names |
 | `jsonl` | v1 | One complete `LookupEntry` object per line with camelCase field names |
@@ -52,10 +52,10 @@ A window override references a sink by name (`"sink": "archive"`) or a group; an
 Use this Markdown line format:
 
 ```
-lemma :: translation 📷
+lemma :: translation 📷 [image](relative/path.png)
 ```
 
-`📷` means an image is available. CSV uses standard quoting for commas, quotes, and newlines. JSON and JSONL preserve every `LookupEntry` field; JSON stores one array, while JSONL appends one compact object per line. All sinks deduplicate independently using case-insensitive lemma-prefix comparison.
+`📷` means an image is available. The Markdown link contains the image path relative to the backlog file, with URL-style percent encoding where required, so consumers do not need to reconstruct filenames from lemmas. CSV uses standard quoting for commas, quotes, and newlines. JSON and JSONL preserve every `LookupEntry` field; JSON stores one array, while JSONL appends one compact object per line. All sinks deduplicate independently using case-insensitive lemma-prefix comparison.
 
 Configure image capture per window through `imageCropMode`:
 
@@ -69,7 +69,7 @@ Save images before invoking sinks:
 
 - treat a confirmed manual selection as authoritative for the current lookup, even when it does not contain the word;
 - pass the selected rectangle from the platform shell to the core, and crop the originating display's original captured frame rather than taking a new screenshot after the source application has changed;
-- write the resulting image to `<imagesDir>/<lemma>.png`, using a sanitized lemma as the filename and a readable numeric suffix (`-2`, `-3`, and so on) when that path already exists;
+- write the resulting image to `<imagesDir>/<lemma>-<sha256>.png`, combining a readable sanitized lemma with a stable SHA-256 digest of the complete normalized lemma to prevent collisions and path reuse;
 - pass the resulting `imagePath` to every sink.
 
 ## Consequences

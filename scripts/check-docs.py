@@ -10,6 +10,8 @@ EXCLUDED_DIRECTORIES = {".git", ".build", ".terraform", "target"}
 LINK_PATTERN = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 REFERENCE_LINK_PATTERN = re.compile(r"^\s{0,3}\[([^\]]+)\]:\s*(.+?)\s*$", re.M)
 EXTERNAL_URL_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
+FENCED_CODE_PATTERN = re.compile(r"```.*?```", re.S)
+INLINE_CODE_PATTERN = re.compile(r"`[^`\n]*`")
 
 
 def markdown_files():
@@ -51,6 +53,8 @@ def check_links(files):
     headings_by_file = {}
     for source in files:
         text = source.read_text(encoding="utf-8")
+        text = FENCED_CODE_PATTERN.sub("", text)
+        text = INLINE_CODE_PATTERN.sub("", text)
         for raw_destination in link_destinations(text):
             link = unquote(destination(raw_destination))
             if not link or EXTERNAL_URL_PATTERN.match(link) or link.startswith("//"):

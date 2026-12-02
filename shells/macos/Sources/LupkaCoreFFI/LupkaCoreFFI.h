@@ -259,11 +259,6 @@ RustBuffer uniffi_lupka_core_fn_func_word_crop_rect(RustBuffer word, uint32_t fr
 RustBuffer uniffi_lupka_core_fn_func_translate_with_openai(RustBuffer config, RustBuffer request, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_AVAILABLE_IMAGE_PATH_FOR_LEMMA
-#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_AVAILABLE_IMAGE_PATH_FOR_LEMMA
-RustBuffer uniffi_lupka_core_fn_func_available_image_path_for_lemma(RustBuffer images_dir, RustBuffer lemma, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_IMAGE_PATH_FOR_LEMMA
 #define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_IMAGE_PATH_FOR_LEMMA
 RustBuffer uniffi_lupka_core_fn_func_image_path_for_lemma(RustBuffer images_dir, RustBuffer lemma, RustCallStatus *_Nonnull out_status
@@ -584,12 +579,6 @@ uint16_t uniffi_lupka_core_checksum_func_word_crop_rect(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_TRANSLATE_WITH_OPENAI
 #define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_TRANSLATE_WITH_OPENAI
 uint16_t uniffi_lupka_core_checksum_func_translate_with_openai(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_AVAILABLE_IMAGE_PATH_FOR_LEMMA
-#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_AVAILABLE_IMAGE_PATH_FOR_LEMMA
-uint16_t uniffi_lupka_core_checksum_func_available_image_path_for_lemma(void
     
 );
 #endif

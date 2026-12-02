@@ -43,10 +43,13 @@ func markdownBacklogSavesCroppedImageBeforeAppendingAndDeduplicates() throws {
 
     #expect(try backlog.save(capture: capture, selection: selection, translation: translation) == .saved)
 
+    let imageURL = URL(fileURLWithPath: try imagePathForLemma(
+        imagesDir: imagesURL.path,
+        lemma: translation.lemma
+    ))
     let contents = try String(contentsOf: backlogURL, encoding: .utf8)
-    #expect(contents == "Target :: цель 📷\n")
+    #expect(contents == "Target :: цель 📷 [image](../Images/\(imageURL.lastPathComponent))\n")
     #expect(try backlog.contains(lemma: "target"))
-    let imageURL = imagesURL.appendingPathComponent("target.png")
     #expect(FileManager.default.fileExists(atPath: imageURL.path))
     let source = try #require(CGImageSourceCreateWithURL(imageURL as CFURL, nil))
     let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
@@ -98,7 +101,7 @@ func markdownBacklogDoesNotWriteAnEntryWhenTheOriginalFrameIsUnavailable() throw
 }
 
 @Test @MainActor
-func markdownBacklogUsesReadableSuffixesInsteadOfOverwritingCollidingImages() throws {
+func markdownBacklogLinksDistinctHashedImagesForSanitizationCollisions() throws {
     let directory = try makeBacklogTestDirectory()
     defer { try? FileManager.default.removeItem(at: directory) }
     let backlogURL = directory.appendingPathComponent("Backlog.md")
@@ -125,9 +128,18 @@ func markdownBacklogUsesReadableSuffixesInsteadOfOverwritingCollidingImages() th
         translation: Translation(lemma: "foo bar", translation: "second", partOfSpeech: "noun", note: "")
     ) == .saved)
 
+    let firstFilename = URL(fileURLWithPath: try imagePathForLemma(
+        imagesDir: imagesURL.path,
+        lemma: "foo/bar"
+    )).lastPathComponent
+    let secondFilename = URL(fileURLWithPath: try imagePathForLemma(
+        imagesDir: imagesURL.path,
+        lemma: "foo bar"
+    )).lastPathComponent
     let filenames = try FileManager.default.contentsOfDirectory(atPath: imagesURL.path)
-    #expect(Set(filenames) == Set(["foo-bar.png", "foo-bar-2.png"]))
-    #expect(try String(contentsOf: backlogURL, encoding: .utf8) == "foo/bar :: first 📷\nfoo bar :: second 📷\n")
+    #expect(Set(filenames) == Set([firstFilename, secondFilename]))
+    #expect(firstFilename != secondFilename)
+    #expect(try String(contentsOf: backlogURL, encoding: .utf8) == "foo/bar :: first 📷 [image](Images/\(firstFilename))\nfoo bar :: second 📷 [image](Images/\(secondFilename))\n")
 }
 
 @Test @MainActor

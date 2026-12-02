@@ -1,10 +1,11 @@
 use std::fmt;
 use std::fs::{self, File, OpenOptions};
 use std::io::{BufReader, Read, Seek, SeekFrom, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 
 static NEXT_TEMP_FILE: AtomicU64 = AtomicU64::new(0);
 
@@ -76,41 +77,12 @@ pub fn image_path_for_lemma(images_dir: String, lemma: String) -> Result<String,
             "lemma must not be empty".to_owned(),
         ));
     }
-    let filename = format!("{}.png", sanitize_filename(&lemma));
+    let digest = Sha256::digest(lemma.to_lowercase().as_bytes());
+    let filename = format!("{}-{digest:x}.png", sanitize_filename(&lemma));
     Ok(Path::new(&images_dir)
         .join(filename)
         .to_string_lossy()
         .into_owned())
-}
-
-#[uniffi::export]
-pub fn available_image_path_for_lemma(
-    images_dir: String,
-    lemma: String,
-) -> Result<String, SinkError> {
-    let base = PathBuf::from(image_path_for_lemma(images_dir, lemma)?);
-    if path_is_available(&base)? {
-        return Ok(base.to_string_lossy().into_owned());
-    }
-    let stem = base
-        .file_stem()
-        .and_then(|stem| stem.to_str())
-        .expect("the sanitized image filename must have a stem");
-    for suffix in 2_u32.. {
-        let candidate = base.with_file_name(format!("{stem}-{suffix}.png"));
-        if path_is_available(&candidate)? {
-            return Ok(candidate.to_string_lossy().into_owned());
-        }
-    }
-    unreachable!()
-}
-
-fn path_is_available(path: &Path) -> Result<bool, SinkError> {
-    match fs::symlink_metadata(path) {
-        Ok(_) => Ok(false),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(true),
-        Err(error) => Err(io_error(path, error)),
-    }
 }
 
 fn validate_entry(entry: &LookupEntry, path: &Path) -> Result<(), SinkError> {
@@ -246,7 +218,7 @@ fn single_line(value: &str) -> String {
 fn sanitize_filename(lemma: &str) -> String {
     let mut filename = String::new();
     let mut pending_separator = false;
-    for character in lemma.to_lowercase().chars().take(80) {
+    for character in lemma.to_lowercase().chars().take(40) {
         if character.is_alphanumeric() {
             if pending_separator && !filename.is_empty() {
                 filename.push('-');

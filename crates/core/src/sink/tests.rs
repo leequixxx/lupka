@@ -41,7 +41,23 @@ fn markdown_sink_appends_the_expected_entry_and_creates_parent_directories() {
 
     assert_eq!(
         fs::read_to_string(path).expect("read backlog"),
-        "target :: цель 📷\n"
+        "target :: цель 📷 [image](Images/target.png)\n"
+    );
+}
+
+#[test]
+fn markdown_sink_writes_a_relative_escaped_image_link() {
+    let directory = TestDirectory::new();
+    let backlog = directory.join("Backlog/Backlog.md");
+    let image = directory.join("Images/my image#1.png");
+    let sink = MarkdownSink::new(&backlog);
+    let entry = entry(Some(&image.to_string_lossy()));
+
+    assert_eq!(sink.add(&entry), Ok(AddOutcome::Added));
+
+    assert_eq!(
+        fs::read_to_string(backlog).expect("read backlog"),
+        "target :: цель 📷 [image](../Images/my%20image%231.png)\n"
     );
 }
 
@@ -272,25 +288,20 @@ fn jsonl_sink_deduplicates_without_appending() {
 }
 
 #[test]
-fn available_image_paths_use_readable_numeric_suffixes_for_collisions() {
-    let directory = TestDirectory::new();
-    let images = directory.join("Images");
-    fs::create_dir_all(&images).expect("create images directory");
-    let images = images.to_string_lossy().into_owned();
-
-    let first = available_image_path_for_lemma(images.clone(), "foo/bar".to_owned())
+fn image_paths_use_stable_hashes_to_disambiguate_sanitization_collisions() {
+    let first = image_path_for_lemma("Images".to_owned(), "foo/bar".to_owned())
         .expect("create first image path");
-    assert!(first.ends_with("foo-bar.png"));
-    fs::write(&first, "first").expect("create first image");
-
-    let second = available_image_path_for_lemma(images.clone(), "foo bar".to_owned())
+    let second = image_path_for_lemma("Images".to_owned(), "foo bar".to_owned())
         .expect("create second image path");
-    assert!(second.ends_with("foo-bar-2.png"));
-    fs::write(&second, "second").expect("create second image");
 
-    let third = available_image_path_for_lemma(images, "foo bar".to_owned())
-        .expect("create third image path");
-    assert!(third.ends_with("foo-bar-3.png"));
+    assert_ne!(first, second);
+    assert!(first.starts_with("Images/foo-bar-"));
+    assert!(second.starts_with("Images/foo-bar-"));
+    assert_eq!(
+        first,
+        image_path_for_lemma("Images".to_owned(), "foo/bar".to_owned())
+            .expect("recreate first image path")
+    );
 }
 
 #[test]
@@ -301,22 +312,26 @@ fn image_paths_use_sanitized_lemmas_without_escaping_the_images_directory() {
     )
     .expect("create image path");
 
-    assert_eq!(path, "/tmp/Lupka Images/coffee-tea.png");
+    let digest = Sha256::digest("../../coffee / tea".as_bytes());
+    let filename = format!("coffee-tea-{digest:x}.png");
+    assert_eq!(path, format!("/tmp/Lupka Images/{filename}"));
     assert_eq!(
         Path::new(&path).file_name().and_then(|name| name.to_str()),
-        Some("coffee-tea.png")
+        Some(filename.as_str())
     );
 }
 
 #[test]
 fn image_paths_support_unicode_and_provide_a_nonempty_fallback() {
+    let unicode_digest = Sha256::digest("кошка".as_bytes());
     assert_eq!(
         image_path_for_lemma("Images".to_owned(), "Кошка".to_owned()).expect("Unicode path"),
-        "Images/кошка.png"
+        format!("Images/кошка-{unicode_digest:x}.png")
     );
+    let fallback_digest = Sha256::digest("📷".as_bytes());
     assert_eq!(
         image_path_for_lemma("Images".to_owned(), "📷".to_owned()).expect("fallback path"),
-        "Images/entry.png"
+        format!("Images/entry-{fallback_digest:x}.png")
     );
 }
 
