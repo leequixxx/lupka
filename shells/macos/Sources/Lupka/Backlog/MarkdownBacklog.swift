@@ -1,4 +1,3 @@
-import AppKit
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -29,23 +28,23 @@ enum BacklogImageError: LocalizedError {
 struct MarkdownBacklog {
     let backlogURL: URL
     let imagesDirectoryURL: URL
-    let sourceApp: () -> String
     let timestamp: () -> String
+    private let addEntry: (String, LookupEntry) throws -> AddOutcome
 
     init(
         backlogURL: URL,
         imagesDirectoryURL: URL,
-        sourceApp: @escaping () -> String = {
-            NSWorkspace.shared.frontmostApplication?.localizedName ?? ""
-        },
         timestamp: @escaping () -> String = {
             ISO8601DateFormatter().string(from: Date())
+        },
+        addEntry: @escaping (String, LookupEntry) throws -> AddOutcome = { path, entry in
+            try markdownSinkAdd(path: path, entry: entry)
         }
     ) {
         self.backlogURL = backlogURL
         self.imagesDirectoryURL = imagesDirectoryURL
-        self.sourceApp = sourceApp
         self.timestamp = timestamp
+        self.addEntry = addEntry
     }
 
     func contains(lemma: String) throws -> Bool {
@@ -73,15 +72,21 @@ struct MarkdownBacklog {
             partOfSpeech: translation.partOfSpeech,
             note: translation.note,
             context: selection.sourceLine,
-            sourceApp: sourceApp(),
+            sourceApp: capture.sourceApp,
             imagePath: imagePath,
             timestamp: timestamp()
         )
-        switch try markdownSinkAdd(path: backlogURL.path, entry: entry) {
-        case .added:
-            return .saved
-        case .duplicate:
-            return .alreadySaved
+        do {
+            switch try addEntry(backlogURL.path, entry) {
+            case .added:
+                return .saved
+            case .duplicate:
+                try? FileManager.default.removeItem(at: URL(fileURLWithPath: imagePath))
+                return .alreadySaved
+            }
+        } catch {
+            try? FileManager.default.removeItem(at: URL(fileURLWithPath: imagePath))
+            throw error
         }
     }
 }
@@ -117,7 +122,7 @@ private enum BacklogImageWriter {
             throw BacklogImageError.cropFailed
         }
 
-        let imagePath = try imagePathForLemma(
+        let imagePath = try availableImagePathForLemma(
             imagesDir: imagesDirectoryURL.path,
             lemma: lemma
         )
@@ -126,18 +131,27 @@ private enum BacklogImageWriter {
             at: imageURL.deletingLastPathComponent(),
             withIntermediateDirectories: true
         )
-        guard let destination = CGImageDestinationCreateWithURL(
-            imageURL as CFURL,
-            UTType.png.identifier as CFString,
-            1,
-            nil
-        ) else {
-            throw BacklogImageError.pngDestinationUnavailable
+        let temporaryURL = imageURL.deletingLastPathComponent().appendingPathComponent(
+            ".\(imageURL.lastPathComponent).\(UUID().uuidString).tmp"
+        )
+        do {
+            guard let destination = CGImageDestinationCreateWithURL(
+                temporaryURL as CFURL,
+                UTType.png.identifier as CFString,
+                1,
+                nil
+            ) else {
+                throw BacklogImageError.pngDestinationUnavailable
+            }
+            CGImageDestinationAddImage(destination, image, nil)
+            guard CGImageDestinationFinalize(destination) else {
+                throw BacklogImageError.pngWriteFailed
+            }
+            try FileManager.default.moveItem(at: temporaryURL, to: imageURL)
+            return imagePath
+        } catch {
+            try? FileManager.default.removeItem(at: temporaryURL)
+            throw error
         }
-        CGImageDestinationAddImage(destination, image, nil)
-        guard CGImageDestinationFinalize(destination) else {
-            throw BacklogImageError.pngWriteFailed
-        }
-        return imagePath
     }
 }

@@ -6,6 +6,14 @@ import Testing
 
 @testable import Lupka
 
+private enum StubBacklogError: LocalizedError {
+    case failed
+
+    var errorDescription: String? {
+        "Synthetic backlog failure"
+    }
+}
+
 @Test @MainActor
 func markdownBacklogSavesCroppedImageBeforeAppendingAndDeduplicates() throws {
     let directory = try makeBacklogTestDirectory()
@@ -15,7 +23,6 @@ func markdownBacklogSavesCroppedImageBeforeAppendingAndDeduplicates() throws {
     let backlog = MarkdownBacklog(
         backlogURL: backlogURL,
         imagesDirectoryURL: imagesURL,
-        sourceApp: { "Test Game" },
         timestamp: { "2026-12-02T12:00:00Z" }
     )
     let capture = try makeBacklogCapture()
@@ -88,6 +95,82 @@ func markdownBacklogDoesNotWriteAnEntryWhenTheOriginalFrameIsUnavailable() throw
         )
     }
     #expect(!FileManager.default.fileExists(atPath: backlogURL.path))
+}
+
+@Test @MainActor
+func markdownBacklogUsesReadableSuffixesInsteadOfOverwritingCollidingImages() throws {
+    let directory = try makeBacklogTestDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let backlogURL = directory.appendingPathComponent("Backlog.md")
+    let imagesURL = directory.appendingPathComponent("Images")
+    let backlog = MarkdownBacklog(backlogURL: backlogURL, imagesDirectoryURL: imagesURL)
+    let capture = try makeBacklogCapture()
+    let selection = WordSelection(
+        target: RecognizedWord(
+            text: "word",
+            boundingBox: CGRect(x: 20, y: 20, width: 30, height: 10),
+            displayID: 7
+        ),
+        sourceLine: "word"
+    )
+
+    #expect(try backlog.save(
+        capture: capture,
+        selection: selection,
+        translation: Translation(lemma: "foo/bar", translation: "first", partOfSpeech: "noun", note: "")
+    ) == .saved)
+    #expect(try backlog.save(
+        capture: capture,
+        selection: selection,
+        translation: Translation(lemma: "foo bar", translation: "second", partOfSpeech: "noun", note: "")
+    ) == .saved)
+
+    let filenames = try FileManager.default.contentsOfDirectory(atPath: imagesURL.path)
+    #expect(Set(filenames) == Set(["foo-bar.png", "foo-bar-2.png"]))
+    #expect(try String(contentsOf: backlogURL, encoding: .utf8) == "foo/bar :: first 📷\nfoo bar :: second 📷\n")
+}
+
+@Test @MainActor
+func markdownBacklogUsesCapturedSourceAppAndRemovesNewImageAfterSinkFailure() throws {
+    let directory = try makeBacklogTestDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let backlogURL = directory.appendingPathComponent("Backlog.md")
+    let imagesURL = directory.appendingPathComponent("Images")
+    var attemptedEntry: LookupEntry?
+    let backlog = MarkdownBacklog(
+        backlogURL: backlogURL,
+        imagesDirectoryURL: imagesURL,
+        addEntry: { _, entry in
+            attemptedEntry = entry
+            throw StubBacklogError.failed
+        }
+    )
+    let originalCapture = try makeBacklogCapture()
+    let capture = LookupCapture(
+        displays: originalCapture.displays,
+        pointer: originalCapture.pointer,
+        pointerDisplayID: originalCapture.pointerDisplayID,
+        sourceApp: "Original Game"
+    )
+    let selection = WordSelection(
+        target: RecognizedWord(
+            text: "target",
+            boundingBox: CGRect(x: 20, y: 20, width: 30, height: 10),
+            displayID: 7
+        ),
+        sourceLine: "left target right"
+    )
+
+    #expect(throws: StubBacklogError.self) {
+        try backlog.save(
+            capture: capture,
+            selection: selection,
+            translation: Translation(lemma: "target", translation: "цель", partOfSpeech: "noun", note: "")
+        )
+    }
+    #expect(attemptedEntry?.sourceApp == "Original Game")
+    #expect(!FileManager.default.fileExists(atPath: backlogURL.path))
+    #expect(try FileManager.default.contentsOfDirectory(atPath: imagesURL.path).isEmpty)
 }
 
 private func makeBacklogCapture() throws -> LookupCapture {

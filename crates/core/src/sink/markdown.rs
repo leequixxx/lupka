@@ -1,8 +1,8 @@
-use std::io::Write;
+use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
 
 use super::{
-    AddOutcome, LookupEntry, Sink, SinkError, lemma_matches, open_append, read, single_line,
+    AddOutcome, LookupEntry, Sink, SinkError, lemma_matches, open, open_append, single_line,
     validate_entry,
 };
 
@@ -21,21 +21,21 @@ impl Sink for MarkdownSink {
         if lemma.trim().is_empty() {
             return Ok(false);
         }
-        Ok(read(&self.path)?.is_some_and(|contents| {
-            contents.lines().any(|line| {
-                let line = line.strip_suffix('\r').unwrap_or(line);
-                lemma_matches(line, lemma)
-            })
-        }))
+        let Some(file) = open(&self.path)? else {
+            return Ok(false);
+        };
+        for line in BufReader::new(file).lines() {
+            let line = line.map_err(|error| super::io_error(&self.path, error))?;
+            if lemma_matches(&line, lemma) {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     fn add(&self, entry: &LookupEntry) -> Result<AddOutcome, SinkError> {
         validate_entry(entry, &self.path)?;
-        let contents = read(&self.path)?.unwrap_or_default();
-        if contents.lines().any(|line| {
-            let line = line.strip_suffix('\r').unwrap_or(line);
-            lemma_matches(line, &entry.lemma)
-        }) {
+        if self.contains(&entry.lemma)? {
             return Ok(AddOutcome::Duplicate);
         }
 
@@ -45,7 +45,7 @@ impl Sink for MarkdownSink {
             .filter(|path| !path.trim().is_empty())
             .map(|_| " 📷")
             .unwrap_or_default();
-        let mut file = open_append(&self.path, &contents)?;
+        let mut file = open_append(&self.path)?;
         writeln!(
             file,
             "{} :: {}{}",

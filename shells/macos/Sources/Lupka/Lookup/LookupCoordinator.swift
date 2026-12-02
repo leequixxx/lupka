@@ -10,6 +10,7 @@ final class LookupCoordinator {
     private let capturer: any ScreenCapturing
     private let pointerLocator: any PointerLocating
     private let lookupFlow: any LookupFlow
+    private let sourceApp: () -> String
     private let onError: (Error) -> Void
     private let popup: (any PopupDismissing)?
     private var isLookupInProgress = false
@@ -18,12 +19,14 @@ final class LookupCoordinator {
         capturer: any ScreenCapturing,
         pointerLocator: any PointerLocating,
         lookupFlow: any LookupFlow,
+        sourceApp: @escaping () -> String = { "" },
         onError: @escaping (Error) -> Void,
         popup: (any PopupDismissing)? = nil
     ) {
         self.capturer = capturer
         self.pointerLocator = pointerLocator
         self.lookupFlow = lookupFlow
+        self.sourceApp = sourceApp
         self.onError = onError
         self.popup = popup
     }
@@ -40,6 +43,7 @@ final class LookupCoordinator {
         defer { isLookupInProgress = false }
 
         do {
+            let capturedSourceApp = sourceApp()
             let pointer = try pointerLocator.pointer()
             let displays = try await capturer.capture()
             guard displays.contains(where: { $0.displayID == pointer.displayID }) else {
@@ -48,7 +52,8 @@ final class LookupCoordinator {
             let capture = LookupCapture(
                 displays: displays,
                 pointer: pointer.position,
-                pointerDisplayID: pointer.displayID
+                pointerDisplayID: pointer.displayID,
+                sourceApp: capturedSourceApp
             )
             try await lookupFlow.lookup(capture)
         } catch {

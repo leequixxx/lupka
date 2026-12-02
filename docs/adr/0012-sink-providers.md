@@ -69,14 +69,15 @@ Save images before invoking sinks:
 
 - treat a confirmed manual selection as authoritative for the current lookup, even when it does not contain the word;
 - pass the selected rectangle from the platform shell to the core, and crop the originating display's original captured frame rather than taking a new screenshot after the source application has changed;
-- write the resulting image to `<imagesDir>/<lemma>.png`, using a sanitized lemma as the filename;
+- write the resulting image to `<imagesDir>/<lemma>.png`, using a sanitized lemma as the filename and a readable numeric suffix (`-2`, `-3`, and so on) when that path already exists;
 - pass the resulting `imagePath` to every sink.
 
 ## Consequences
 
 - Storage formats are independent of core business logic, and adding an exporter is a core-only change across platforms.
 - Multiple destinations can receive the same entry without sharing deduplication state.
-- `contains()` must be cheap because it powers in-popup deduplication; sink implementations may cache case-insensitive lemma-prefix indexes without making the index the source of truth.
+- `contains()` must be cheap because it powers in-popup deduplication; Markdown, CSV, and JSONL scan incrementally and stop at the first match. Sink implementations may cache case-insensitive lemma-prefix indexes without making the index the source of truth.
+- JSON array replacement and PNG creation use temporary files and rename to avoid destroying the previous file after a partial write.
 - Markdown, CSV, JSON, and JSONL remain open text with no dependency on a specific notes app or synchronization service.
 - A card can show the relevant object or scene rather than being limited to the word’s bounding box.
 - Manual selection does not trigger a second capture, so the card image remains synchronized with the lookup context.

@@ -190,6 +190,17 @@ fn json_sink_preserves_complete_entries_in_a_camel_case_array() {
     assert!(contents.contains("\"partOfSpeech\""));
     assert!(contents.contains("\"sourceApp\""));
     assert!(contents.contains("\"imagePath\""));
+    let filenames = fs::read_dir(path.parent().expect("JSON parent directory"))
+        .expect("list JSON directory")
+        .map(|entry| {
+            entry
+                .expect("read JSON directory entry")
+                .file_name()
+                .to_string_lossy()
+                .into_owned()
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(filenames, vec!["Backlog.json"]);
 }
 
 #[test]
@@ -258,6 +269,28 @@ fn jsonl_sink_deduplicates_without_appending() {
     assert_eq!(sink.contains("target"), Ok(true));
     assert_eq!(sink.add(&rich_entry()), Ok(AddOutcome::Duplicate));
     assert_eq!(fs::read_to_string(path).expect("read JSONL"), original);
+}
+
+#[test]
+fn available_image_paths_use_readable_numeric_suffixes_for_collisions() {
+    let directory = TestDirectory::new();
+    let images = directory.join("Images");
+    fs::create_dir_all(&images).expect("create images directory");
+    let images = images.to_string_lossy().into_owned();
+
+    let first = available_image_path_for_lemma(images.clone(), "foo/bar".to_owned())
+        .expect("create first image path");
+    assert!(first.ends_with("foo-bar.png"));
+    fs::write(&first, "first").expect("create first image");
+
+    let second = available_image_path_for_lemma(images.clone(), "foo bar".to_owned())
+        .expect("create second image path");
+    assert!(second.ends_with("foo-bar-2.png"));
+    fs::write(&second, "second").expect("create second image");
+
+    let third = available_image_path_for_lemma(images, "foo bar".to_owned())
+        .expect("create third image path");
+    assert!(third.ends_with("foo-bar-3.png"));
 }
 
 #[test]

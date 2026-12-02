@@ -58,6 +58,9 @@ let coordinator = LookupCoordinator(
             popupController.showLoading(for: selection, in: capture, at: capture.pointer)
         }
     ),
+    sourceApp: {
+        NSWorkspace.shared.frontmostApplication?.localizedName ?? ""
+    },
     onError: { error in
         popupController.showError(error)
     },

@@ -1,9 +1,12 @@
 use std::fmt;
 use std::fs::{self, File, OpenOptions};
-use std::io::Write;
-use std::path::Path;
+use std::io::{BufReader, Read, Seek, SeekFrom, Write};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde::{Deserialize, Serialize};
+
+static NEXT_TEMP_FILE: AtomicU64 = AtomicU64::new(0);
 
 mod csv;
 mod json;
@@ -80,6 +83,36 @@ pub fn image_path_for_lemma(images_dir: String, lemma: String) -> Result<String,
         .into_owned())
 }
 
+#[uniffi::export]
+pub fn available_image_path_for_lemma(
+    images_dir: String,
+    lemma: String,
+) -> Result<String, SinkError> {
+    let base = PathBuf::from(image_path_for_lemma(images_dir, lemma)?);
+    if path_is_available(&base)? {
+        return Ok(base.to_string_lossy().into_owned());
+    }
+    let stem = base
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .expect("the sanitized image filename must have a stem");
+    for suffix in 2_u32.. {
+        let candidate = base.with_file_name(format!("{stem}-{suffix}.png"));
+        if path_is_available(&candidate)? {
+            return Ok(candidate.to_string_lossy().into_owned());
+        }
+    }
+    unreachable!()
+}
+
+fn path_is_available(path: &Path) -> Result<bool, SinkError> {
+    match fs::symlink_metadata(path) {
+        Ok(_) => Ok(false),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(true),
+        Err(error) => Err(io_error(path, error)),
+    }
+}
+
 fn validate_entry(entry: &LookupEntry, path: &Path) -> Result<(), SinkError> {
     if entry.lemma.trim().is_empty() {
         return Err(SinkError::InvalidEntry(
@@ -102,23 +135,91 @@ fn read(path: &Path) -> Result<Option<String>, SinkError> {
     }
 }
 
-fn open_append(path: &Path, existing_contents: &str) -> Result<File, SinkError> {
+fn open(path: &Path) -> Result<Option<File>, SinkError> {
+    match File::open(path) {
+        Ok(file) => Ok(Some(file)),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(io_error(path, error)),
+    }
+}
+
+fn open_append(path: &Path) -> Result<File, SinkError> {
     create_parent(path)?;
     let mut file = OpenOptions::new()
+        .read(true)
         .create(true)
         .append(true)
         .open(path)
         .map_err(|error| io_error(path, error))?;
-    if !existing_contents.is_empty() && !existing_contents.ends_with('\n') {
-        file.write_all(b"\n")
+    if file
+        .metadata()
+        .map_err(|error| io_error(path, error))?
+        .len()
+        > 0
+    {
+        file.seek(SeekFrom::End(-1))
             .map_err(|error| io_error(path, error))?;
+        let mut last_byte = [0];
+        file.read_exact(&mut last_byte)
+            .map_err(|error| io_error(path, error))?;
+        if last_byte[0] != b'\n' {
+            file.write_all(b"\n")
+                .map_err(|error| io_error(path, error))?;
+        }
     }
     Ok(file)
 }
 
+fn file_is_blank(path: &Path) -> Result<bool, SinkError> {
+    let Some(file) = open(path)? else {
+        return Ok(true);
+    };
+    for byte in BufReader::new(file).bytes() {
+        let byte = byte.map_err(|error| io_error(path, error))?;
+        if !byte.is_ascii_whitespace() {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
 fn write(path: &Path, contents: &str) -> Result<(), SinkError> {
     create_parent(path)?;
-    fs::write(path, contents).map_err(|error| io_error(path, error))
+    let filename = path.file_name().ok_or_else(|| {
+        SinkError::InvalidEntry("backlog path must include a filename".to_owned())
+    })?;
+    let sequence = NEXT_TEMP_FILE.fetch_add(1, Ordering::Relaxed);
+    let temporary_path = path.with_file_name(format!(
+        ".{}.{}.{}.tmp",
+        filename.to_string_lossy(),
+        std::process::id(),
+        sequence
+    ));
+    let original_permissions = fs::metadata(path)
+        .ok()
+        .map(|metadata| metadata.permissions());
+    let result = (|| {
+        let mut file = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&temporary_path)
+            .map_err(|error| io_error(&temporary_path, error))?;
+        file.write_all(contents.as_bytes())
+            .map_err(|error| io_error(&temporary_path, error))?;
+        file.sync_all()
+            .map_err(|error| io_error(&temporary_path, error))?;
+        if let Some(permissions) = original_permissions {
+            fs::set_permissions(&temporary_path, permissions)
+                .map_err(|error| io_error(&temporary_path, error))?;
+        }
+        drop(file);
+        fs::rename(&temporary_path, path).map_err(|error| io_error(path, error))?;
+        Ok(())
+    })();
+    if result.is_err() {
+        let _ = fs::remove_file(&temporary_path);
+    }
+    result
 }
 
 fn create_parent(path: &Path) -> Result<(), SinkError> {
