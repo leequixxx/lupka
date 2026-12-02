@@ -1,6 +1,9 @@
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
 
+#[cfg(test)]
+mod tests;
+
 use super::{
     AddOutcome, LookupEntry, Sink, SinkError, lemma_matches, open, open_append, validate_entry,
 };

@@ -3,6 +3,9 @@ use std::iter::Peekable;
 use std::mem::take;
 use std::path::{Path, PathBuf};
 
+#[cfg(test)]
+mod tests;
+
 use super::{
     AddOutcome, LookupEntry, Sink, SinkError, file_is_blank, lemma_matches, open, open_append,
     validate_entry,

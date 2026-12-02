@@ -2,6 +2,9 @@ use std::fmt::Write as _;
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Component, Path, PathBuf};
 
+#[cfg(test)]
+mod tests;
+
 use super::{
     AddOutcome, LookupEntry, Sink, SinkError, lemma_matches, open, open_append, single_line,
     validate_entry,

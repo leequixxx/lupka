@@ -1,5 +1,8 @@
 use std::path::PathBuf;
 
+#[cfg(test)]
+mod tests;
+
 use super::{AddOutcome, LookupEntry, Sink, SinkError, lemma_matches, read, validate_entry, write};
 
 pub struct JsonSink {
