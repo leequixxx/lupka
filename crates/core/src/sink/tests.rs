@@ -122,6 +122,145 @@ fn markdown_sink_keeps_each_entry_on_one_line() {
 }
 
 #[test]
+fn csv_sink_preserves_all_fields_with_standard_escaping() {
+    let directory = TestDirectory::new();
+    let path = directory.join("nested/Backlog.csv");
+    let sink = CsvSink::new(&path);
+    let entry = rich_entry();
+
+    assert_eq!(sink.add(&entry), Ok(AddOutcome::Added));
+
+    assert_eq!(
+        fs::read_to_string(path).expect("read CSV"),
+        r#"lemma,translation,pos,note,context,source,date,image
+"Targeted, ""quoted""","цель, ""точная""
+вторая строка","noun, verb","A ""quoted"" note","left, target
+right","Test ""Game""",2026-12-02T12:00:00Z,Images/target.png
+"#
+    );
+}
+
+#[test]
+fn csv_sink_deduplicates_quoted_multiline_records_before_writing() {
+    let directory = TestDirectory::new();
+    let path = directory.join("Backlog.csv");
+    let sink = CsvSink::new(&path);
+    let entry = rich_entry();
+    assert_eq!(sink.add(&entry), Ok(AddOutcome::Added));
+    let original = fs::read_to_string(&path).expect("read CSV");
+
+    assert_eq!(sink.contains("targeted, \"QUOTED\""), Ok(true));
+    assert_eq!(sink.contains("other"), Ok(false));
+    assert_eq!(sink.add(&entry), Ok(AddOutcome::Duplicate));
+    assert_eq!(fs::read_to_string(path).expect("read CSV"), original);
+}
+
+#[test]
+fn csv_sink_rejects_malformed_input() {
+    let directory = TestDirectory::new();
+    let path = directory.join("Backlog.csv");
+    fs::write(&path, "\"unterminated").expect("seed malformed CSV");
+    let sink = CsvSink::new(&path);
+
+    assert!(matches!(
+        sink.contains("target"),
+        Err(SinkError::InvalidData(_))
+    ));
+    assert!(matches!(
+        sink.add(&entry(None)),
+        Err(SinkError::InvalidData(_))
+    ));
+}
+
+#[test]
+fn json_sink_preserves_complete_entries_in_a_camel_case_array() {
+    let directory = TestDirectory::new();
+    let path = directory.join("nested/Backlog.json");
+    let sink = JsonSink::new(&path);
+    let first = rich_entry();
+    let mut second = entry(None);
+    second.lemma = "other".to_owned();
+
+    assert_eq!(sink.add(&first), Ok(AddOutcome::Added));
+    assert_eq!(sink.add(&second), Ok(AddOutcome::Added));
+
+    let contents = fs::read_to_string(&path).expect("read JSON");
+    let entries: Vec<LookupEntry> = serde_json::from_str(&contents).expect("decode JSON");
+    assert_eq!(entries, vec![first, second]);
+    assert!(contents.contains("\"partOfSpeech\""));
+    assert!(contents.contains("\"sourceApp\""));
+    assert!(contents.contains("\"imagePath\""));
+}
+
+#[test]
+fn json_sink_deduplicates_without_rewriting_the_array() {
+    let directory = TestDirectory::new();
+    let path = directory.join("Backlog.json");
+    let sink = JsonSink::new(&path);
+    assert_eq!(sink.add(&rich_entry()), Ok(AddOutcome::Added));
+    let original = fs::read_to_string(&path).expect("read JSON");
+
+    assert_eq!(sink.contains("target"), Ok(true));
+    assert_eq!(sink.add(&rich_entry()), Ok(AddOutcome::Duplicate));
+    assert_eq!(fs::read_to_string(path).expect("read JSON"), original);
+}
+
+#[test]
+fn json_sink_rejects_data_that_is_not_an_entry_array() {
+    let directory = TestDirectory::new();
+    let path = directory.join("Backlog.json");
+    fs::write(&path, "{\"lemma\":\"target\"}").expect("seed malformed JSON");
+    let sink = JsonSink::new(&path);
+
+    assert!(matches!(
+        sink.contains("target"),
+        Err(SinkError::InvalidData(_))
+    ));
+    assert!(matches!(
+        sink.add(&entry(None)),
+        Err(SinkError::InvalidData(_))
+    ));
+}
+
+#[test]
+fn jsonl_sink_appends_one_complete_camel_case_object_per_line() {
+    let directory = TestDirectory::new();
+    let path = directory.join("nested/Backlog.jsonl");
+    let sink = JsonlSink::new(&path);
+    let first = rich_entry();
+    let mut second = entry(None);
+    second.lemma = "other".to_owned();
+
+    assert_eq!(sink.add(&first), Ok(AddOutcome::Added));
+    assert_eq!(sink.add(&second), Ok(AddOutcome::Added));
+
+    let contents = fs::read_to_string(&path).expect("read JSONL");
+    let lines = contents.lines().collect::<Vec<_>>();
+    assert_eq!(lines.len(), 2);
+    let decoded: Vec<LookupEntry> = lines
+        .into_iter()
+        .map(|line| serde_json::from_str(line).expect("decode JSONL entry"))
+        .collect();
+    assert_eq!(decoded, vec![first, second]);
+    assert!(contents.contains("\"partOfSpeech\""));
+    assert!(contents.contains("\"sourceApp\""));
+    assert!(contents.contains("\"imagePath\""));
+}
+
+#[test]
+fn jsonl_sink_deduplicates_without_appending() {
+    let directory = TestDirectory::new();
+    let path = directory.join("Backlog.jsonl");
+    let sink = JsonlSink::new(&path);
+    assert_eq!(sink.add(&rich_entry()), Ok(AddOutcome::Added));
+    let original = fs::read_to_string(&path).expect("read JSONL");
+
+    assert_eq!(sink.contains("target"), Ok(true));
+    assert_eq!(sink.add(&rich_entry()), Ok(AddOutcome::Duplicate));
+    assert_eq!(fs::read_to_string(path).expect("read JSONL"), original);
+}
+
+#[test]
 fn image_paths_use_sanitized_lemmas_without_escaping_the_images_directory() {
     let path = image_path_for_lemma(
         "/tmp/Lupka Images".to_owned(),
@@ -146,6 +285,19 @@ fn image_paths_support_unicode_and_provide_a_nonempty_fallback() {
         image_path_for_lemma("Images".to_owned(), "📷".to_owned()).expect("fallback path"),
         "Images/entry.png"
     );
+}
+
+fn rich_entry() -> LookupEntry {
+    LookupEntry {
+        lemma: "Targeted, \"quoted\"".to_owned(),
+        translation: "цель, \"точная\"\nвторая строка".to_owned(),
+        part_of_speech: "noun, verb".to_owned(),
+        note: "A \"quoted\" note".to_owned(),
+        context: "left, target\nright".to_owned(),
+        source_app: "Test \"Game\"".to_owned(),
+        image_path: Some("Images/target.png".to_owned()),
+        timestamp: "2026-12-02T12:00:00Z".to_owned(),
+    }
 }
 
 fn entry(image_path: Option<&str>) -> LookupEntry {

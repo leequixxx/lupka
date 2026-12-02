@@ -17,7 +17,7 @@ The name comes from the informal Polish **lupka**, the diminutive of *lupa* — 
 - **Fast before clever.** The popup targets OCR results in ≤300 ms and translation in ≤1.5 s. Model selection prioritizes latency over benchmark scores.
 - **Local where possible.** OCR is on-device. Local and platform models are supported alongside user-configured cloud providers.
 - **Bring your own key.** An OpenAI-compatible provider slot covers hosted and local models, with a separate Anthropic adapter and system credential storage for keys.
-- **Open learning data.** Markdown and CSV sinks keep the backlog independent of any particular notes app or synchronization service.
+- **Open learning data.** Markdown, CSV, JSON, and JSONL sinks keep the backlog independent of any particular notes app or synchronization service.
 - **Manual when needed.** Per-window `hover`, `point`, and `region` lookup modes handle unreliable cursors and busy interfaces. Card images can use an automatic word crop, a constrained manual region, or no image at all.
 - **Native where it matters.** Native macOS and Windows shells sit on top of a shared Rust core.
 
@@ -74,6 +74,8 @@ The current shell passes the multi-display frame set through on-device OCR and h
 ### Backlog storage
 
 The save action writes `lemma :: translation 📷` to `~/Library/Application Support/Lupka/Backlog.md` and saves the automatic word crop to `~/Library/Application Support/Lupka/Images/<lemma>.png`. Case-insensitive lemma-prefix deduplication prevents duplicate entries. Set `LUPKA_BACKLOG_FILE` or `LUPKA_BACKLOG_IMAGES_DIR` to override either location.
+
+The Rust core also exposes CSV, JSON, and JSONL sinks through uniffi. All three preserve the complete `LookupEntry`, including `imagePath`, and deduplicate independently. CSV uses `lemma,translation,pos,note,context,source,date,image` columns with standard escaping; JSON stores an array of camelCase objects, and JSONL stores one compact camelCase object per line. The macOS bootstrap currently writes only Markdown.
 
 ### Optional translation provider
 

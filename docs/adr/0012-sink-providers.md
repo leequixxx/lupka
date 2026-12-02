@@ -13,7 +13,7 @@ Write results through a sink abstraction, analogous to LLM providers. The core k
 
 ```rust
 trait Sink {
-    fn contains(&self, lemma: &str) -> bool;   // deduplication for the popup (ADR-0011)
+    fn contains(&self, lemma: &str) -> Result<bool>; // deduplication for the popup (ADR-0011)
     fn add(&self, entry: &LookupEntry) -> Result<AddOutcome>; // Added | Duplicate
 }
 ```
@@ -33,13 +33,17 @@ Bundle these sinks:
 |---|---|---|
 | `markdown` | v1 | `lemma :: translation 📷` line in a Markdown file |
 | `csv` | v1 | `lemma,translation,pos,note,context,source,date,image` — universal import into anything |
+| `json` | v1 | Array of complete `LookupEntry` objects with camelCase field names |
+| `jsonl` | v1 | One complete `LookupEntry` object per line with camelCase field names |
 
 Bind sinks to a language profile and allow window overrides using the inheritance rules in ADR-0007 and ADR-0008. A profile can have multiple sinks (fan-out), such as `markdown` as a readable backlog and `csv` as a raw archive. Deduplication and writes happen independently for each sink.
 
 ```json
 "sinks": {
   "markdown": { "type": "markdown", "file": "Backlog/Games.md" },
-  "archive":  { "type": "csv", "file": "Backlog/archive.csv" }
+  "archive":  { "type": "csv", "file": "Backlog/archive.csv" },
+  "json":     { "type": "json", "file": "Backlog/archive.json" },
+  "jsonl":    { "type": "jsonl", "file": "Backlog/archive.jsonl" }
 }
 ```
 
@@ -51,7 +55,7 @@ Use this Markdown line format:
 lemma :: translation 📷
 ```
 
-`📷` means an image is available. Deduplicate by lemma using a case-insensitive line-prefix comparison.
+`📷` means an image is available. CSV uses standard quoting for commas, quotes, and newlines. JSON and JSONL preserve every `LookupEntry` field; JSON stores one array, while JSONL appends one compact object per line. All sinks deduplicate independently using case-insensitive lemma-prefix comparison.
 
 Configure image capture per window through `imageCropMode`:
 
@@ -72,8 +76,8 @@ Save images before invoking sinks:
 
 - Storage formats are independent of core business logic, and adding an exporter is a core-only change across platforms.
 - Multiple destinations can receive the same entry without sharing deduplication state.
-- `contains()` must be cheap because it powers in-popup deduplication; Markdown and CSV sinks index case-insensitive lemma prefixes.
-- Markdown and CSV remain open text with no dependency on a specific notes app or synchronization service.
+- `contains()` must be cheap because it powers in-popup deduplication; sink implementations may cache case-insensitive lemma-prefix indexes without making the index the source of truth.
+- Markdown, CSV, JSON, and JSONL remain open text with no dependency on a specific notes app or synchronization service.
 - A card can show the relevant object or scene rather than being limited to the word’s bounding box.
 - Manual selection does not trigger a second capture, so the card image remains synchronized with the lookup context.
 - Sinks receive ready-made image paths and do not perform image processing.

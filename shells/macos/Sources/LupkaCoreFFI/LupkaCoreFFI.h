@@ -264,6 +264,36 @@ RustBuffer uniffi_lupka_core_fn_func_translate_with_openai(RustBuffer config, Ru
 RustBuffer uniffi_lupka_core_fn_func_image_path_for_lemma(RustBuffer images_dir, RustBuffer lemma, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_CSV_SINK_ADD
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_CSV_SINK_ADD
+RustBuffer uniffi_lupka_core_fn_func_csv_sink_add(RustBuffer path, RustBuffer entry, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_CSV_SINK_CONTAINS
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_CSV_SINK_CONTAINS
+int8_t uniffi_lupka_core_fn_func_csv_sink_contains(RustBuffer path, RustBuffer lemma, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_JSON_SINK_ADD
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_JSON_SINK_ADD
+RustBuffer uniffi_lupka_core_fn_func_json_sink_add(RustBuffer path, RustBuffer entry, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_JSON_SINK_CONTAINS
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_JSON_SINK_CONTAINS
+int8_t uniffi_lupka_core_fn_func_json_sink_contains(RustBuffer path, RustBuffer lemma, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_JSONL_SINK_ADD
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_JSONL_SINK_ADD
+RustBuffer uniffi_lupka_core_fn_func_jsonl_sink_add(RustBuffer path, RustBuffer entry, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_JSONL_SINK_CONTAINS
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_JSONL_SINK_CONTAINS
+int8_t uniffi_lupka_core_fn_func_jsonl_sink_contains(RustBuffer path, RustBuffer lemma, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_MARKDOWN_SINK_ADD
 #define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_FN_FUNC_MARKDOWN_SINK_ADD
 RustBuffer uniffi_lupka_core_fn_func_markdown_sink_add(RustBuffer path, RustBuffer entry, RustCallStatus *_Nonnull out_status
@@ -555,6 +585,42 @@ uint16_t uniffi_lupka_core_checksum_func_translate_with_openai(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_IMAGE_PATH_FOR_LEMMA
 #define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_IMAGE_PATH_FOR_LEMMA
 uint16_t uniffi_lupka_core_checksum_func_image_path_for_lemma(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_CSV_SINK_ADD
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_CSV_SINK_ADD
+uint16_t uniffi_lupka_core_checksum_func_csv_sink_add(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_CSV_SINK_CONTAINS
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_CSV_SINK_CONTAINS
+uint16_t uniffi_lupka_core_checksum_func_csv_sink_contains(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_JSON_SINK_ADD
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_JSON_SINK_ADD
+uint16_t uniffi_lupka_core_checksum_func_json_sink_add(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_JSON_SINK_CONTAINS
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_JSON_SINK_CONTAINS
+uint16_t uniffi_lupka_core_checksum_func_json_sink_contains(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_JSONL_SINK_ADD
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_JSONL_SINK_ADD
+uint16_t uniffi_lupka_core_checksum_func_jsonl_sink_add(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_JSONL_SINK_CONTAINS
+#define UNIFFI_FFIDEF_UNIFFI_LUPKA_CORE_CHECKSUM_FUNC_JSONL_SINK_CONTAINS
+uint16_t uniffi_lupka_core_checksum_func_jsonl_sink_contains(void
     
 );
 #endif

@@ -1193,6 +1193,8 @@ enum SinkError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
     
     case InvalidEntry(String
     )
+    case InvalidData(String
+    )
     case Io(String
     )
 
@@ -1227,7 +1229,10 @@ public struct FfiConverterTypeSinkError: FfiConverterRustBuffer {
         case 1: return .InvalidEntry(
             try FfiConverterString.read(from: &buf)
             )
-        case 2: return .Io(
+        case 2: return .InvalidData(
+            try FfiConverterString.read(from: &buf)
+            )
+        case 3: return .Io(
             try FfiConverterString.read(from: &buf)
             )
 
@@ -1247,8 +1252,13 @@ public struct FfiConverterTypeSinkError: FfiConverterRustBuffer {
             FfiConverterString.write(v1, into: &buf)
             
         
-        case let .Io(v1):
+        case let .InvalidData(v1):
             writeInt(&buf, Int32(2))
+            FfiConverterString.write(v1, into: &buf)
+            
+        
+        case let .Io(v1):
+            writeInt(&buf, Int32(3))
             FfiConverterString.write(v1, into: &buf)
             
         }
@@ -1433,6 +1443,60 @@ public func imagePathForLemma(imagesDir: String, lemma: String)throws  -> String
     )
 })
 }
+public func csvSinkAdd(path: String, entry: LookupEntry)throws  -> AddOutcome  {
+    return try  FfiConverterTypeAddOutcome_lift(try rustCallWithError(FfiConverterTypeSinkError_lift) {
+        uniffiCallStatus in
+    uniffi_lupka_core_fn_func_csv_sink_add(
+        FfiConverterString.lower(path),
+        FfiConverterTypeLookupEntry_lower(entry),uniffiCallStatus
+    )
+})
+}
+public func csvSinkContains(path: String, lemma: String)throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeSinkError_lift) {
+        uniffiCallStatus in
+    uniffi_lupka_core_fn_func_csv_sink_contains(
+        FfiConverterString.lower(path),
+        FfiConverterString.lower(lemma),uniffiCallStatus
+    )
+})
+}
+public func jsonSinkAdd(path: String, entry: LookupEntry)throws  -> AddOutcome  {
+    return try  FfiConverterTypeAddOutcome_lift(try rustCallWithError(FfiConverterTypeSinkError_lift) {
+        uniffiCallStatus in
+    uniffi_lupka_core_fn_func_json_sink_add(
+        FfiConverterString.lower(path),
+        FfiConverterTypeLookupEntry_lower(entry),uniffiCallStatus
+    )
+})
+}
+public func jsonSinkContains(path: String, lemma: String)throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeSinkError_lift) {
+        uniffiCallStatus in
+    uniffi_lupka_core_fn_func_json_sink_contains(
+        FfiConverterString.lower(path),
+        FfiConverterString.lower(lemma),uniffiCallStatus
+    )
+})
+}
+public func jsonlSinkAdd(path: String, entry: LookupEntry)throws  -> AddOutcome  {
+    return try  FfiConverterTypeAddOutcome_lift(try rustCallWithError(FfiConverterTypeSinkError_lift) {
+        uniffiCallStatus in
+    uniffi_lupka_core_fn_func_jsonl_sink_add(
+        FfiConverterString.lower(path),
+        FfiConverterTypeLookupEntry_lower(entry),uniffiCallStatus
+    )
+})
+}
+public func jsonlSinkContains(path: String, lemma: String)throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeSinkError_lift) {
+        uniffiCallStatus in
+    uniffi_lupka_core_fn_func_jsonl_sink_contains(
+        FfiConverterString.lower(path),
+        FfiConverterString.lower(lemma),uniffiCallStatus
+    )
+})
+}
 public func markdownSinkAdd(path: String, entry: LookupEntry)throws  -> AddOutcome  {
     return try  FfiConverterTypeAddOutcome_lift(try rustCallWithError(FfiConverterTypeSinkError_lift) {
         uniffiCallStatus in
@@ -1479,10 +1543,28 @@ private let initializationResult: InitializationResult = {
     if (uniffi_lupka_core_checksum_func_image_path_for_lemma() != 36649) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_lupka_core_checksum_func_markdown_sink_add() != 34325) {
+    if (uniffi_lupka_core_checksum_func_csv_sink_add() != 4382) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_lupka_core_checksum_func_markdown_sink_contains() != 52681) {
+    if (uniffi_lupka_core_checksum_func_csv_sink_contains() != 44879) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_lupka_core_checksum_func_json_sink_add() != 30646) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_lupka_core_checksum_func_json_sink_contains() != 52341) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_lupka_core_checksum_func_jsonl_sink_add() != 5146) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_lupka_core_checksum_func_jsonl_sink_contains() != 38287) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_lupka_core_checksum_func_markdown_sink_add() != 61856) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_lupka_core_checksum_func_markdown_sink_contains() != 61445) {
         return InitializationResult.apiChecksumMismatch
     }
 

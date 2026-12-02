@@ -6,8 +6,9 @@ mod translation;
 pub use crop::{CropError, ImageRect, PixelRect, word_crop_rect};
 pub use provider::{OpenAIProviderConfig, TranslationRequest, translate_with_openai};
 pub use sink::{
-    AddOutcome, LookupEntry, MarkdownSink, Sink, SinkError, image_path_for_lemma,
-    markdown_sink_add, markdown_sink_contains,
+    AddOutcome, CsvSink, JsonSink, JsonlSink, LookupEntry, MarkdownSink, Sink, SinkError,
+    csv_sink_add, csv_sink_contains, image_path_for_lemma, json_sink_add, json_sink_contains,
+    jsonl_sink_add, jsonl_sink_contains, markdown_sink_add, markdown_sink_contains,
 };
 pub use translation::{Translation, TranslationError};
 

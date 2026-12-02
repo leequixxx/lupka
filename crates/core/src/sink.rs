@@ -1,12 +1,24 @@
 use std::fmt;
-use std::fs::{self, OpenOptions};
+use std::fs::{self, File, OpenOptions};
 use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
+use serde::{Deserialize, Serialize};
+
+mod csv;
+mod json;
+mod jsonl;
+mod markdown;
 #[cfg(test)]
 mod tests;
 
-#[derive(Debug, Clone, Eq, PartialEq, uniffi::Record)]
+pub use csv::{CsvSink, csv_sink_add, csv_sink_contains};
+pub use json::{JsonSink, json_sink_add, json_sink_contains};
+pub use jsonl::{JsonlSink, jsonl_sink_add, jsonl_sink_contains};
+pub use markdown::{MarkdownSink, markdown_sink_add, markdown_sink_contains};
+
+#[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize, uniffi::Record)]
+#[serde(rename_all = "camelCase")]
 pub struct LookupEntry {
     pub lemma: String,
     pub translation: String,
@@ -27,6 +39,7 @@ pub enum AddOutcome {
 #[derive(Debug, Clone, Eq, PartialEq, uniffi::Error)]
 pub enum SinkError {
     InvalidEntry(String),
+    InvalidData(String),
     Io(String),
 }
 
@@ -34,6 +47,7 @@ impl fmt::Display for SinkError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::InvalidEntry(message) => write!(formatter, "Invalid lookup entry: {message}"),
+            Self::InvalidData(message) => write!(formatter, "Invalid backlog data: {message}"),
             Self::Io(message) => write!(formatter, "Backlog storage failed: {message}"),
         }
     }
@@ -44,97 +58,6 @@ impl std::error::Error for SinkError {}
 pub trait Sink {
     fn contains(&self, lemma: &str) -> Result<bool, SinkError>;
     fn add(&self, entry: &LookupEntry) -> Result<AddOutcome, SinkError>;
-}
-
-pub struct MarkdownSink {
-    path: PathBuf,
-}
-
-impl MarkdownSink {
-    pub fn new(path: impl Into<PathBuf>) -> Self {
-        Self { path: path.into() }
-    }
-
-    fn read(&self) -> Result<Option<String>, SinkError> {
-        match fs::read_to_string(&self.path) {
-            Ok(contents) => Ok(Some(contents)),
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
-            Err(error) => Err(io_error(&self.path, error)),
-        }
-    }
-}
-
-impl Sink for MarkdownSink {
-    fn contains(&self, lemma: &str) -> Result<bool, SinkError> {
-        let lemma = lemma.trim();
-        if lemma.is_empty() {
-            return Ok(false);
-        }
-        Ok(self
-            .read()?
-            .is_some_and(|contents| contains_lemma(&contents, lemma)))
-    }
-
-    fn add(&self, entry: &LookupEntry) -> Result<AddOutcome, SinkError> {
-        let lemma = single_line(&entry.lemma);
-        if lemma.is_empty() {
-            return Err(SinkError::InvalidEntry(
-                "lemma must not be empty".to_owned(),
-            ));
-        }
-        if self.path.as_os_str().is_empty() {
-            return Err(SinkError::InvalidEntry(
-                "backlog path must not be empty".to_owned(),
-            ));
-        }
-
-        let contents = self.read()?.unwrap_or_default();
-        if contains_lemma(&contents, &lemma) {
-            return Ok(AddOutcome::Duplicate);
-        }
-        if let Some(parent) = self
-            .path
-            .parent()
-            .filter(|parent| !parent.as_os_str().is_empty())
-        {
-            fs::create_dir_all(parent).map_err(|error| io_error(parent, error))?;
-        }
-
-        let mut file = OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(&self.path)
-            .map_err(|error| io_error(&self.path, error))?;
-        if !contents.is_empty() && !contents.ends_with('\n') {
-            file.write_all(b"\n")
-                .map_err(|error| io_error(&self.path, error))?;
-        }
-        let image_indicator = entry
-            .image_path
-            .as_deref()
-            .filter(|path| !path.trim().is_empty())
-            .map(|_| " 📷")
-            .unwrap_or_default();
-        writeln!(
-            file,
-            "{} :: {}{}",
-            lemma,
-            single_line(&entry.translation),
-            image_indicator
-        )
-        .map_err(|error| io_error(&self.path, error))?;
-        Ok(AddOutcome::Added)
-    }
-}
-
-#[uniffi::export]
-pub fn markdown_sink_contains(path: String, lemma: String) -> Result<bool, SinkError> {
-    MarkdownSink::new(path).contains(&lemma)
-}
-
-#[uniffi::export]
-pub fn markdown_sink_add(path: String, entry: LookupEntry) -> Result<AddOutcome, SinkError> {
-    MarkdownSink::new(path).add(&entry)
 }
 
 #[uniffi::export]
@@ -157,14 +80,62 @@ pub fn image_path_for_lemma(images_dir: String, lemma: String) -> Result<String,
         .into_owned())
 }
 
-fn contains_lemma(contents: &str, lemma: &str) -> bool {
-    let normalized_lemma = lemma.to_lowercase();
-    contents.lines().any(|line| {
-        line.strip_suffix('\r')
-            .unwrap_or(line)
-            .to_lowercase()
-            .starts_with(&normalized_lemma)
-    })
+fn validate_entry(entry: &LookupEntry, path: &Path) -> Result<(), SinkError> {
+    if entry.lemma.trim().is_empty() {
+        return Err(SinkError::InvalidEntry(
+            "lemma must not be empty".to_owned(),
+        ));
+    }
+    if path.as_os_str().is_empty() {
+        return Err(SinkError::InvalidEntry(
+            "backlog path must not be empty".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+fn read(path: &Path) -> Result<Option<String>, SinkError> {
+    match fs::read_to_string(path) {
+        Ok(contents) => Ok(Some(contents)),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(io_error(path, error)),
+    }
+}
+
+fn open_append(path: &Path, existing_contents: &str) -> Result<File, SinkError> {
+    create_parent(path)?;
+    let mut file = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+        .map_err(|error| io_error(path, error))?;
+    if !existing_contents.is_empty() && !existing_contents.ends_with('\n') {
+        file.write_all(b"\n")
+            .map_err(|error| io_error(path, error))?;
+    }
+    Ok(file)
+}
+
+fn write(path: &Path, contents: &str) -> Result<(), SinkError> {
+    create_parent(path)?;
+    fs::write(path, contents).map_err(|error| io_error(path, error))
+}
+
+fn create_parent(path: &Path) -> Result<(), SinkError> {
+    if let Some(parent) = path
+        .parent()
+        .filter(|parent| !parent.as_os_str().is_empty())
+    {
+        fs::create_dir_all(parent).map_err(|error| io_error(parent, error))?;
+    }
+    Ok(())
+}
+
+fn lemma_matches(candidate: &str, lemma: &str) -> bool {
+    candidate
+        .trim()
+        .to_lowercase()
+        .starts_with(&lemma.trim().to_lowercase())
 }
 
 fn single_line(value: &str) -> String {
