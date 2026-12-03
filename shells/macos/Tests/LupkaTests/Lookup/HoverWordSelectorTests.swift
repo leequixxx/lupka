@@ -126,7 +126,7 @@ func selectorOnlyHitTestsWordsOnPointerDisplay() throws {
 }
 
 @Test
-func selectorBuildsLeftToRightContextWithinTargetVerticalBand() throws {
+func selectorBuildsLeftToRightContextOnTheSameVisualLine() throws {
     let target = RecognizedWord(
         text: "target",
         boundingBox: CGRect(x: 40, y: 40, width: 20, height: 10),
@@ -135,7 +135,7 @@ func selectorBuildsLeftToRightContextWithinTargetVerticalBand() throws {
     let words = [
         RecognizedWord(
             text: "after",
-            boundingBox: CGRect(x: 70, y: 48, width: 20, height: 20),
+            boundingBox: CGRect(x: 70, y: 40, width: 20, height: 20),
             displayID: 1
         ),
         RecognizedWord(
@@ -162,6 +162,50 @@ func selectorBuildsLeftToRightContextWithinTargetVerticalBand() throws {
     )
 
     #expect(selection?.target == target)
+    #expect(selection?.sourceLine == "before target after")
+}
+
+@Test
+func selectorExcludesAdjacentLinesAndTextAcrossALargeGap() throws {
+    let target = RecognizedWord(
+        text: "target",
+        boundingBox: CGRect(x: 40, y: 40, width: 20, height: 12),
+        displayID: 1
+    )
+    let words = [
+        RecognizedWord(
+            text: "unrelated",
+            boundingBox: CGRect(x: 120, y: 40, width: 50, height: 12),
+            displayID: 1
+        ),
+        RecognizedWord(
+            text: "below",
+            boundingBox: CGRect(x: 40, y: 54, width: 20, height: 12),
+            displayID: 1
+        ),
+        RecognizedWord(
+            text: "after",
+            boundingBox: CGRect(x: 65, y: 40, width: 20, height: 12),
+            displayID: 1
+        ),
+        target,
+        RecognizedWord(
+            text: "above",
+            boundingBox: CGRect(x: 40, y: 26, width: 20, height: 12),
+            displayID: 1
+        ),
+        RecognizedWord(
+            text: "before",
+            boundingBox: CGRect(x: 5, y: 40, width: 20, height: 12),
+            displayID: 1
+        ),
+    ]
+
+    let selection = HoverWordSelector().select(
+        words: words,
+        in: try makeHoverCapture(pointer: CGPoint(x: 50, y: 45))
+    )
+
     #expect(selection?.sourceLine == "before target after")
 }
 

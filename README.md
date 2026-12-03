@@ -69,7 +69,7 @@ Early development. On macOS 14 or later, **Control–Option–Space** captures a
 
 Run `make run`, then press **Control–Option–Space**. Lupka requests only Screen Recording permission for capture; the Carbon hotkey does not request Accessibility permission. If you start Lupka from a terminal, macOS attributes the permission to that terminal application. Enable it in **System Settings → Privacy & Security → Screen Recording** and restart Lupka after changing the setting.
 
-The current shell passes the multi-display frame set through on-device OCR and hover word/context selection. Vision is prewarmed at launch using a synthetic text image, never a screen capture; the first lookup waits for that warm-up if it is still running. The popup shows the selected word and source line while translation is loading, then fills in the lemma, part of speech, translation, and note. Esc, ✕, or the same hotkey dismisses it without activating Lupka; errors dismiss automatically. Only the documented backlog entry and cropped image are persisted; original screenshots and recognized text are not logged.
+The current shell captures the multi-display frame set, runs on-device OCR on a pointer-centered region, and performs hover word/context selection against the original display coordinates. Vision is prewarmed at launch using a synthetic text image, never a screen capture; the first lookup waits for that warm-up if it is still running. The popup shows the selected word and source line while translation is loading, then fills in the lemma, part of speech, translation, and note. Esc, ✕, or the same hotkey dismisses it without activating Lupka; errors dismiss automatically. Only the documented backlog entry and cropped image are persisted; original screenshots and recognized text are not logged.
 
 ### Backlog storage
 
@@ -95,7 +95,7 @@ LUPKA_TARGET_LANGUAGE="Russian" \
 make run
 ```
 
-The language variables are optional and default to English and Russian. `LUPKA_OPENAI_REASONING_EFFORT` is optional; set it to `low` for reasoning-capable providers such as Gemini to reduce default thinking latency. The bootstrap logs translation request start and completion without logging the selected word, context, translation, provider URL, or API key. macOS may ask permission for Lupka or its launching terminal to read the Keychain item. Do not put the API key in an environment variable or a configuration file.
+The language variables are optional and default to English and Russian. `LUPKA_OPENAI_REASONING_EFFORT` is optional; set it to `low` for reasoning-capable providers such as Gemini to reduce default thinking latency. The bootstrap logs hotkey-to-popup and translation request durations without logging the selected word, context, translation, provider URL, or API key. macOS may ask permission for Lupka or its launching terminal to read the Keychain item. Do not put the API key in an environment variable or a configuration file.
 
 `make run` regenerates and relinks the ad-hoc-signed debug executable, changing its CDHash and invalidating Keychain's **Always Allow** choice. For repeated manual tests after `make build`, run `shells/macos/.build/debug/lupka` directly to keep the same signed binary.
 

@@ -19,8 +19,8 @@ if let baseURL = environment["LUPKA_OPENAI_BASE_URL"], let model = environment["
             switch event {
             case .started:
                 writeToConsole("Translation request started (model: \(model)).")
-            case .finished:
-                writeToConsole("Translation response received.")
+            case .finished(let milliseconds):
+                writeToConsole("Translation response received in \(milliseconds) ms.")
             }
         }
     )
@@ -64,7 +64,10 @@ let coordinator = LookupCoordinator(
     onError: { error in
         popupController.showError(error)
     },
-    popup: popupController
+    popup: popupController,
+    onOCRPopupPresented: { milliseconds in
+        writeToConsole("OCR popup presented in \(milliseconds) ms.")
+    }
 )
 let delegate = AppDelegate(
     coordinator: coordinator,

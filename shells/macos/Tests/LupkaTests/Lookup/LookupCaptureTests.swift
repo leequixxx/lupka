@@ -55,6 +55,49 @@ func pointerInImageUsesDisplayAboveOrigin() throws {
 }
 
 @Test
+func textRecognitionRegionCentersOnThePointer() throws {
+    let capture = LookupCapture(
+        displays: [
+            CapturedDisplayFrame(
+                image: try makeImage(width: 2_560, height: 1_080),
+                displayID: 1,
+                displayFrame: CGRect(x: 0, y: 0, width: 2_560, height: 1_080)
+            )
+        ],
+        pointer: CGPoint(x: 1_000, y: 500),
+        pointerDisplayID: 1
+    )
+
+    let region = try #require(
+        capture.textRecognitionRegion(aroundPointerWithSize: CGSize(width: 1_200, height: 160))
+    )
+
+    #expect(region.displayID == 1)
+    #expect(region.desktopRect == CGRect(x: 400, y: 420, width: 1_200, height: 160))
+}
+
+@Test
+func textRecognitionRegionClampsToDisplayEdges() throws {
+    let capture = LookupCapture(
+        displays: [
+            CapturedDisplayFrame(
+                image: try makeImage(width: 2_560, height: 1_080),
+                displayID: 1,
+                displayFrame: CGRect(x: 0, y: 0, width: 2_560, height: 1_080)
+            )
+        ],
+        pointer: CGPoint(x: 10, y: 20),
+        pointerDisplayID: 1
+    )
+
+    let region = try #require(
+        capture.textRecognitionRegion(aroundPointerWithSize: CGSize(width: 1_200, height: 160))
+    )
+
+    #expect(region.desktopRect == CGRect(x: 0, y: 0, width: 1_200, height: 160))
+}
+
+@Test
 func desktopFrameUnionsAllCapturedDisplays() throws {
     let image = try makeImage(width: 1, height: 1)
     let capture = LookupCapture(

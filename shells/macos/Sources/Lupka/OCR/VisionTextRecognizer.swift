@@ -35,7 +35,8 @@ struct VisionTextRecognizer: TextRecognizing {
 
     func recognizeText(
         in displays: [CapturedDisplayFrame],
-        recognitionLanguages: [String]
+        recognitionLanguages: [String],
+        region: TextRecognitionRegion?
     ) async throws -> [RecognizedWord] {
         guard !recognitionLanguages.isEmpty else {
             throw VisionOCRError.noRecognitionLanguages
@@ -55,17 +56,7 @@ struct VisionTextRecognizer: TextRecognizing {
         }
 
         var recognizedWords: [RecognizedWord] = []
-        for display in displays {
-            let observations: [VisionWordObservation]
-            do {
-                observations = try performer.perform(
-                    on: display.image,
-                    recognitionLanguages: recognitionLanguages
-                )
-            } catch {
-                throw VisionOCRError.recognitionFailed(displayID: display.displayID, underlying: error)
-            }
-
+        for display in displays where region == nil || display.displayID == region?.displayID {
             let converter = DisplayCoordinateConverter(
                 displayFrame: display.displayFrame,
                 imageSize: CGSize(
@@ -73,6 +64,20 @@ struct VisionTextRecognizer: TextRecognizing {
                     height: CGFloat(display.image.height)
                 )
             )
+            let regionOfInterest = region.map {
+                converter.visionRegionOfInterest(forDesktopRect: $0.desktopRect)
+            } ?? CGRect(x: 0, y: 0, width: 1, height: 1)
+            let observations: [VisionWordObservation]
+            do {
+                observations = try performer.perform(
+                    on: display.image,
+                    recognitionLanguages: recognitionLanguages,
+                    regionOfInterest: regionOfInterest
+                )
+            } catch {
+                throw VisionOCRError.recognitionFailed(displayID: display.displayID, underlying: error)
+            }
+
             recognizedWords.append(
                 contentsOf: observations.map { observation in
                     RecognizedWord(

@@ -36,6 +36,17 @@ struct DisplayCoordinateConverter {
         )
     }
 
+    func visionRegionOfInterest(forDesktopRect rect: CGRect) -> CGRect {
+        // Convert global CG top-left coordinates into Vision's normalized bottom-left region.
+        let localRect = rect.offsetBy(dx: -displayFrame.minX, dy: -displayFrame.minY)
+        return CGRect(
+            x: localRect.minX / displayFrame.width,
+            y: 1 - localRect.maxY / displayFrame.height,
+            width: localRect.width / displayFrame.width,
+            height: localRect.height / displayFrame.height
+        )
+    }
+
     func desktopPoint(forImagePoint point: CGPoint) -> CGPoint {
         // Scale image pixels into local CG points, then add the global CG display origin.
         CGPoint(

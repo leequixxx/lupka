@@ -66,6 +66,7 @@ func translationServiceReadsTheKeyAndPassesTheCompleteRequestToRust() async thro
     let recorder = CoreTranslationRecorder()
     let keychainThread = KeychainThreadRecorder()
     var events: [TranslationRequestEvent] = []
+    var timestamps: [UInt64] = [2_000_000_000, 2_250_000_000]
     let expected = Translation(
         lemma: "miecz",
         translation: "меч",
@@ -76,13 +77,14 @@ func translationServiceReadsTheKeyAndPassesTheCompleteRequestToRust() async thro
         baseURL: "https://provider.example/v1",
         model: "test-model",
         reasoningEffort: "low",
-        apiKeyStore: StubAPIKeyStore(key: "keychain-test-key", onRead: keychainThread.record)
-    ) { config, request in
-        recorder.record(config: config, request: request)
-        return expected
-    } onEvent: {
-        events.append($0)
-    }
+        apiKeyStore: StubAPIKeyStore(key: "keychain-test-key", onRead: keychainThread.record),
+        coreTranslate: { config, request in
+            recorder.record(config: config, request: request)
+            return expected
+        },
+        onEvent: { events.append($0) },
+        now: { timestamps.removeFirst() }
+    )
     let request = TranslationRequest(
         word: "mieczem",
         context: "Wojownik trzyma mieczem.",
@@ -93,7 +95,8 @@ func translationServiceReadsTheKeyAndPassesTheCompleteRequestToRust() async thro
     let translation = try await service.translate(request)
 
     #expect(translation == expected)
-    #expect(events == [.started, .finished])
+    #expect(events == [.started, .finished(milliseconds: 250)])
+    #expect(timestamps.isEmpty)
     #expect(keychainThread.values == [false])
     #expect(recorder.config?.baseUrl == "https://provider.example/v1")
     #expect(recorder.config?.apiKey == "keychain-test-key")

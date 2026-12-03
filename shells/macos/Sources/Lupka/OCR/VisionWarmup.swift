@@ -20,7 +20,11 @@ enum VisionWarmup {
         guard let image = try? makeImage() else {
             return
         }
-        _ = try? performer.perform(on: image, recognitionLanguages: recognitionLanguages)
+        _ = try? performer.perform(
+            on: image,
+            recognitionLanguages: recognitionLanguages,
+            regionOfInterest: CGRect(x: 0, y: 0, width: 1, height: 1)
+        )
     }
 
     private static func makeImage() throws -> CGImage {

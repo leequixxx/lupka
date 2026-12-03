@@ -36,26 +36,25 @@ struct HoverWordSelector {
         }
 
         guard let target,
-              let sourceLine = sourceLine(for: target.word, words: words, capture: capture) else {
+              let sourceLine = sourceLine(for: target, words: words, capture: capture) else {
             return nil
         }
         return WordSelection(target: target.word, sourceLine: sourceLine)
     }
 
     private func sourceLine(
-        for target: RecognizedWord,
+        for target: Candidate,
         words: [RecognizedWord],
         capture: LookupCapture
     ) -> String? {
         guard let targetRect = capture.desktopRect(
-            forImageRect: target.boundingBox,
-            displayID: target.displayID
+            forImageRect: target.word.boundingBox,
+            displayID: target.word.displayID
         )?.standardized else {
             return nil
         }
-        let verticalBand = targetRect.insetBy(dx: 0, dy: -targetRect.height * 0.6)
 
-        return words.indices
+        let lineWords = words.indices
             .compactMap { index -> GlobalWord? in
                 let word = words[index]
                 guard let rect = capture.desktopRect(
@@ -69,12 +68,53 @@ struct HoverWordSelector {
                     rect: rect
                 )
             }
-            .filter {
-                $0.rect.maxY >= verticalBand.minY && $0.rect.minY <= verticalBand.maxY
-            }
+            .filter { isOnTargetLine($0.rect, targetRect: targetRect) }
             .sorted(by: isInGlobalReadingOrder)
+        guard let targetIndex = lineWords.firstIndex(where: {
+            $0.candidate.index == target.index
+        }) else {
+            return nil
+        }
+
+        var startIndex = targetIndex
+        while startIndex > 0,
+              !hasLargeHorizontalGap(
+                between: lineWords[startIndex - 1],
+                and: lineWords[startIndex],
+                targetHeight: targetRect.height
+              ) {
+            startIndex -= 1
+        }
+        var endIndex = targetIndex
+        while endIndex + 1 < lineWords.count,
+              !hasLargeHorizontalGap(
+                between: lineWords[endIndex],
+                and: lineWords[endIndex + 1],
+                targetHeight: targetRect.height
+              ) {
+            endIndex += 1
+        }
+        return lineWords[startIndex...endIndex]
             .map(\.candidate.word.text)
             .joined(separator: " ")
+    }
+
+    private func isOnTargetLine(_ rect: CGRect, targetRect: CGRect) -> Bool {
+        let overlap = max(0, min(rect.maxY, targetRect.maxY) - max(rect.minY, targetRect.minY))
+        let minimumHeight = min(rect.height, targetRect.height)
+        return minimumHeight > 0 && overlap >= minimumHeight * 0.5
+    }
+
+    private func hasLargeHorizontalGap(
+        between lhs: GlobalWord,
+        and rhs: GlobalWord,
+        targetHeight: CGFloat
+    ) -> Bool {
+        guard lhs.candidate.word.displayID == rhs.candidate.word.displayID else {
+            return false
+        }
+        let gap = max(0, rhs.rect.minX - lhs.rect.maxX)
+        return gap > max(24, targetHeight * 2)
     }
 
     private func isInGlobalReadingOrder(_ lhs: GlobalWord, _ rhs: GlobalWord) -> Bool {
