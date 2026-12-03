@@ -17,6 +17,28 @@ func visionRequestUsesAccurateRecognitionAndLanguageCorrection() {
 }
 
 @Test
+func visionRequestAppliesRegionOfInterest() {
+    let region = CGRect(x: 0.1, y: 0.2, width: 0.5, height: 0.3)
+
+    let request = SystemVisionRequestPerformer.makeRequest(
+        recognitionLanguages: ["en-US"],
+        regionOfInterest: region
+    )
+
+    #expect(request.regionOfInterest == region)
+}
+
+@Test
+func regionBoundingBoxesConvertBackToFullImageCoordinates() {
+    let box = SystemVisionRequestPerformer.fullImageBoundingBox(
+        CGRect(x: 0.25, y: 0.25, width: 0.5, height: 0.5),
+        in: CGRect(x: 0.5, y: 0.5, width: 0.5, height: 0.5)
+    )
+
+    #expect(box == CGRect(x: 0.625, y: 0.625, width: 0.25, height: 0.25))
+}
+
+@Test
 func systemVisionReportsSupportedRecognitionLanguages() throws {
     let languages = try SystemVisionRequestPerformer().supportedRecognitionLanguages()
 

@@ -6,6 +6,7 @@ import Testing
 
 private enum StubVisionError: Error, Equatable {
     case unexpectedLanguages([String])
+    case unexpectedRegionOfInterest(CGRect)
     case supportFailed
     case recognitionFailed
 }
@@ -14,6 +15,7 @@ private struct StubVisionRequestPerformer: VisionRequestPerforming {
     var supportedLanguages: [String] = ["en-US", "pl-PL"]
     var expectedLanguages: [String] = ["en-US"]
     var observationsByImageWidth: [Int: [VisionWordObservation]] = [:]
+    var expectedRegionOfInterest: CGRect?
     var supportError: StubVisionError?
     var recognitionError: StubVisionError?
 
@@ -26,10 +28,14 @@ private struct StubVisionRequestPerformer: VisionRequestPerforming {
 
     func perform(
         on image: CGImage,
-        recognitionLanguages: [String]
+        recognitionLanguages: [String],
+        regionOfInterest: CGRect
     ) throws -> [VisionWordObservation] {
         guard recognitionLanguages == expectedLanguages else {
             throw StubVisionError.unexpectedLanguages(recognitionLanguages)
+        }
+        if let expectedRegionOfInterest, regionOfInterest != expectedRegionOfInterest {
+            throw StubVisionError.unexpectedRegionOfInterest(regionOfInterest)
         }
         if let recognitionError {
             throw recognitionError
@@ -85,6 +91,50 @@ func recognizerProcessesEveryDisplayAndMapsWordsToLocalPixels() async throws {
             boundingBox: CGRect(x: 25, y: 62.5, width: 50, height: 12.5),
             displayID: 8
         ),
+    ])
+}
+
+@Test
+func recognizerRestrictsOCRToThePointerDisplayAndRegion() async throws {
+    let performer = StubVisionRequestPerformer(
+        observationsByImageWidth: [
+            100: [
+                VisionWordObservation(
+                    text: "hello",
+                    normalizedBoundingBox: CGRect(x: 0.25, y: 0.5, width: 0.5, height: 0.25)
+                )
+            ]
+        ],
+        expectedRegionOfInterest: CGRect(x: 0.1, y: 0.6, width: 0.4, height: 0.2)
+    )
+    let displays = [
+        CapturedDisplayFrame(
+            image: try makeImage(width: 100, height: 100),
+            displayID: 7,
+            displayFrame: CGRect(x: 0, y: 0, width: 100, height: 100)
+        ),
+        CapturedDisplayFrame(
+            image: try makeImage(width: 200, height: 100),
+            displayID: 8,
+            displayFrame: CGRect(x: 100, y: 0, width: 200, height: 100)
+        ),
+    ]
+
+    let words = try await VisionTextRecognizer(performer: performer).recognizeText(
+        in: displays,
+        recognitionLanguages: ["en-US"],
+        region: TextRecognitionRegion(
+            displayID: 7,
+            desktopRect: CGRect(x: 10, y: 20, width: 40, height: 20)
+        )
+    )
+
+    #expect(words == [
+        RecognizedWord(
+            text: "hello",
+            boundingBox: CGRect(x: 25, y: 25, width: 50, height: 25),
+            displayID: 7
+        )
     ])
 }
 

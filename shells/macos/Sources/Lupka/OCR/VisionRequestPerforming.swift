@@ -10,6 +10,7 @@ protocol VisionRequestPerforming: Sendable {
 
     func perform(
         on image: CGImage,
-        recognitionLanguages: [String]
+        recognitionLanguages: [String],
+        regionOfInterest: CGRect
     ) throws -> [VisionWordObservation]
 }

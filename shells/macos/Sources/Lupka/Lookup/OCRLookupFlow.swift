@@ -25,6 +25,7 @@ final class OCRLookupFlow: LookupFlow {
     private let translator: (any Translating)?
     private let onTranslation: (Translation) -> Void
     private let onResult: (WordSelection, LookupCapture) -> Void
+    private let recognitionRegionSize = CGSize(width: 1_200, height: 160)
 
     init(
         recognitionLanguages: [String],
@@ -48,15 +49,20 @@ final class OCRLookupFlow: LookupFlow {
         self.onResult = onResult
     }
 
-    func lookup(_ capture: LookupCapture) async throws {
+    func lookup(_ capture: LookupCapture, onOCRPopupPresented: () -> Void) async throws {
+        guard let region = capture.textRecognitionRegion(aroundPointerWithSize: recognitionRegionSize) else {
+            throw OCRLookupError.noWordUnderPointer
+        }
         let words = try await recognizer.recognizeText(
             in: capture.displays,
-            recognitionLanguages: recognitionLanguages
+            recognitionLanguages: recognitionLanguages,
+            region: region
         )
         guard let selection = selector.select(words: words, in: capture) else {
             throw OCRLookupError.noWordUnderPointer
         }
         onResult(selection, capture)
+        onOCRPopupPresented()
         guard let translator else {
             return
         }

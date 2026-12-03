@@ -17,6 +17,7 @@ private actor StubTextRecognizer: TextRecognizing {
     private var results: [Result<[RecognizedWord], StubOCRError>]
     private(set) var receivedLanguages: [[String]] = []
     private(set) var receivedDisplayIDs: [[CGDirectDisplayID]] = []
+    private(set) var receivedRegions: [TextRecognitionRegion?] = []
 
     init(results: [Result<[RecognizedWord], StubOCRError>]) {
         precondition(!results.isEmpty)
@@ -25,10 +26,12 @@ private actor StubTextRecognizer: TextRecognizing {
 
     func recognizeText(
         in displays: [CapturedDisplayFrame],
-        recognitionLanguages: [String]
+        recognitionLanguages: [String],
+        region: TextRecognitionRegion?
     ) async throws -> [RecognizedWord] {
         receivedLanguages.append(recognitionLanguages)
         receivedDisplayIDs.append(displays.map(\.displayID))
+        receivedRegions.append(region)
         let result = results.count > 1 ? results.removeFirst() : results[0]
         return try result.get()
     }
@@ -87,8 +90,12 @@ func hotKeyRunsOCRWithProfileLanguagesAndReturnsStructuredSelection() async thro
     #expect(resultPointers == [CGPoint(x: 35, y: 25)])
     let languages = await recognizer.receivedLanguages
     let displayIDs = await recognizer.receivedDisplayIDs
+    let regions = await recognizer.receivedRegions
     #expect(languages == [["en-US", "pl-PL"]])
     #expect(displayIDs == [[7]])
+    #expect(regions.count == 1)
+    #expect(regions[0]?.displayID == 7)
+    #expect(regions[0]?.desktopRect == CGRect(x: 0, y: 0, width: 100, height: 100))
 }
 
 @Test @MainActor

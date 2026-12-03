@@ -80,6 +80,20 @@ func imagePointRejectsPointOutsideDisplay() {
 }
 
 @Test
+func visionRegionOfInterestUsesDisplayOriginAndBottomLeftCoordinates() {
+    let converter = DisplayCoordinateConverter(
+        displayFrame: CGRect(x: -1_280, y: 0, width: 1_280, height: 1_024),
+        imageSize: CGSize(width: 1_280, height: 1_024)
+    )
+
+    let region = converter.visionRegionOfInterest(
+        forDesktopRect: CGRect(x: -1_152, y: 128, width: 640, height: 256)
+    )
+
+    #expect(region == CGRect(x: 0.1, y: 0.625, width: 0.5, height: 0.25))
+}
+
+@Test
 func visionRectangleConvertsToRetinaImagePixels() {
     let converter = DisplayCoordinateConverter(
         displayFrame: CGRect(x: 0, y: 0, width: 1_440, height: 900),

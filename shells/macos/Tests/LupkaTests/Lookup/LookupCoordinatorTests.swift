@@ -35,8 +35,9 @@ final class StubPointerLocator: PointerLocating {
 final class RecordingLookupFlow: LookupFlow {
     private(set) var captures: [LookupCapture] = []
 
-    func lookup(_ capture: LookupCapture) async throws {
+    func lookup(_ capture: LookupCapture, onOCRPopupPresented: () -> Void) async throws {
         captures.append(capture)
+        onOCRPopupPresented()
     }
 }
 
@@ -160,6 +161,25 @@ func coordinatorCapturesSourceAppAtLookupTime() async throws {
     sourceApp = "Other Application"
 
     #expect(lookupFlow.captures.first?.sourceApp == "Original Game")
+}
+
+@Test @MainActor
+func coordinatorReportsHotKeyToOCRPopupLatency() async throws {
+    var timestamps: [UInt64] = [5_000_000_000, 5_287_000_000]
+    var durations: [UInt64] = []
+    let coordinator = LookupCoordinator(
+        capturer: StubCapturer(result: .success([try makeDisplay(displayID: 7)])),
+        pointerLocator: StubPointerLocator(displayID: 7),
+        lookupFlow: RecordingLookupFlow(),
+        onError: { Issue.record("Unexpected lookup error: \($0)") },
+        onOCRPopupPresented: { durations.append($0) },
+        now: { timestamps.removeFirst() }
+    )
+
+    await coordinator.handleHotKey()
+
+    #expect(durations == [287])
+    #expect(timestamps.isEmpty)
 }
 
 private func makeDisplay(
