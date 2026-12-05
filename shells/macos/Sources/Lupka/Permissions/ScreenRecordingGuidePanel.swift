@@ -4,7 +4,7 @@ import AppKit
 final class ScreenRecordingGuidePanel: NSPanel {
     init(contentViewController: NSViewController) {
         super.init(
-            contentRect: NSRect(origin: .zero, size: NSSize(width: 540, height: 180)),
+            contentRect: NSRect(origin: .zero, size: NSSize(width: 540, height: 140)),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: true
@@ -25,7 +25,7 @@ final class ScreenRecordingGuidePanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
 
-    func attach(to settingsFrame: CGRect?) {
+    func attach(to settingsFrame: CGRect) {
         let screen = NSScreen.main ?? NSScreen.screens.first
         if let visibleFrame = screen?.visibleFrame {
             setFrameOrigin(
@@ -38,7 +38,7 @@ final class ScreenRecordingGuidePanel: NSPanel {
         }
     }
 
-    func showBesidePrivacySettings(settingsFrame: CGRect? = nil) {
+    func showBesidePrivacySettings(settingsFrame: CGRect) {
         attach(to: settingsFrame)
         orderFrontRegardless()
     }
@@ -47,7 +47,7 @@ final class ScreenRecordingGuidePanel: NSPanel {
 enum ScreenRecordingGuidePositioner {
     static func origin(
         windowSize: CGSize,
-        settingsFrame: CGRect?,
+        settingsFrame: CGRect,
         visibleFrame: CGRect
     ) -> CGPoint {
         let padding: CGFloat = 12
@@ -55,12 +55,9 @@ enum ScreenRecordingGuidePositioner {
         let maximumX = max(minimumX, visibleFrame.maxX - windowSize.width - padding)
         let minimumY = visibleFrame.minY + padding
         let maximumY = max(minimumY, visibleFrame.maxY - windowSize.height - padding)
-        let anchorFrame = settingsFrame ?? visibleFrame
-        let desiredX = anchorFrame.midX - windowSize.width / 2
-        let desiredY = settingsFrame.map { $0.minY + padding } ?? visibleFrame.minY + padding
         return CGPoint(
-            x: min(max(desiredX, minimumX), maximumX),
-            y: min(max(desiredY, minimumY), maximumY)
+            x: min(max(settingsFrame.midX - windowSize.width / 2, minimumX), maximumX),
+            y: min(max(settingsFrame.minY + padding, minimumY), maximumY)
         )
     }
 }

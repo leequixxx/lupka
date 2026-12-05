@@ -3,142 +3,73 @@ import Testing
 
 @testable import Lupka
 
+private let testSettingsFrame = CGRect(x: 100, y: 200, width: 800, height: 600)
+
 @Test @MainActor
-func guideOpensSettingsImmediatelyBeforePermissionRequest() {
-    var requestCount = 0
+func guideShowsOnlyWhileSystemSettingsIsActiveAndVisible() {
+    var settingsFrame: CGRect?
     var settingsCount = 0
-    let model = ScreenRecordingGuideModel(
-        permission: ScreenCapturePermission(
-            preflight: { false },
-            request: {
-                requestCount += 1
-                return false
-            }
-        )
-    )
-    let controller = ScreenRecordingGuideController(
-        model: model,
-        appURL: URL(fileURLWithPath: "/Applications/Lupka.app"),
-        onResumeLookup: {},
-        onError: { Issue.record("Unexpected guide error: \($0)") },
+    let controller = makeGuide(
+        settingsFrameProvider: { settingsFrame },
         settingsOpener: { _ in
             settingsCount += 1
             return true
-        },
-        activate: {},
-        terminate: {}
+        }
     )
     defer { controller.close() }
 
     controller.show()
-
-    #expect(controller.isVisible)
-    #expect(requestCount == 0)
     #expect(settingsCount == 1)
-}
+    #expect(controller.isVisible == false)
 
-@Test @MainActor
-func deniedRequestOpensPrivacySettingsBesideVisibleGuide() {
-    var openedURLs: [URL] = []
-    let controller = ScreenRecordingGuideController(
-        model: ScreenRecordingGuideModel(
-            permission: ScreenCapturePermission(preflight: { false }, request: { false })
-        ),
-        appURL: URL(fileURLWithPath: "/Applications/Lupka.app"),
-        onResumeLookup: {},
-        onError: { Issue.record("Unexpected guide error: \($0)") },
-        settingsOpener: {
-            openedURLs.append($0)
-            return true
-        },
-        activate: {},
-        terminate: {}
-    )
-    defer { controller.close() }
-    controller.show()
-
-    controller.requestAccess()
-
-    #expect(openedURLs == [ScreenRecordingGuideModel.privacySettingsURL])
-    #expect(controller.isVisible)
-}
-
-@Test @MainActor
-func returningAfterGrantRechecksAndResumesLookup() {
-    var isGranted = false
-    var resumeCount = 0
-    let model = ScreenRecordingGuideModel(
-        permission: ScreenCapturePermission(preflight: { isGranted }, request: { false })
-    )
-    let controller = ScreenRecordingGuideController(
-        model: model,
-        appURL: URL(fileURLWithPath: "/Applications/Lupka.app"),
-        onResumeLookup: { resumeCount += 1 },
-        onError: { Issue.record("Unexpected guide error: \($0)") },
-        activate: {},
-        terminate: {}
-    )
-    controller.show()
-
-    isGranted = true
+    settingsFrame = testSettingsFrame
     controller.applicationDidBecomeActive()
-    #expect(model.state == .granted)
+    #expect(controller.isVisible)
 
-    controller.resumeLookup()
-
-    #expect(resumeCount == 1)
+    settingsFrame = nil
+    controller.applicationDidBecomeActive()
     #expect(controller.isVisible == false)
 }
 
 @Test @MainActor
-func revokedAccessBlocksResumeAndReturnsToSettings() {
-    var isGranted = true
+func grantClosesAttachedGuideAndRecoveryResumesOriginalLookup() {
+    var isGranted = false
+    var recoveryCount = 0
     var resumeCount = 0
-    var settingsCount = 0
-    let model = ScreenRecordingGuideModel(
-        permission: ScreenCapturePermission(preflight: { isGranted }, request: { false })
-    )
-    let controller = ScreenRecordingGuideController(
-        model: model,
-        appURL: URL(fileURLWithPath: "/Applications/Lupka.app"),
+    var recoveryResume: (() -> Void)?
+    let controller = makeGuide(
+        isGranted: { isGranted },
         onResumeLookup: { resumeCount += 1 },
-        onError: { Issue.record("Unexpected guide error: \($0)") },
-        settingsOpener: { _ in
-            settingsCount += 1
-            return true
-        },
-        activate: {},
-        terminate: {}
+        recoveryPresenter: { _, onResume, _ in
+            recoveryCount += 1
+            recoveryResume = onResume
+        }
     )
-    defer { controller.close() }
     controller.show()
+    #expect(controller.isVisible)
 
-    isGranted = false
+    isGranted = true
     controller.applicationDidBecomeActive()
-    controller.resumeLookup()
 
-    #expect(model.state == .required)
-    #expect(resumeCount == 0)
-    #expect(settingsCount == 1)
+    #expect(recoveryCount == 1)
+    #expect(controller.isVisible == false)
+    recoveryResume?()
+    #expect(resumeCount == 1)
 }
 
 @Test @MainActor
-func dragHidesGuideUntilCancellationAndCompletedDropStaysHidden() {
-    let controller = ScreenRecordingGuideController(
-        model: ScreenRecordingGuideModel(
-            permission: ScreenCapturePermission(preflight: { false }, request: { false })
-        ),
-        appURL: URL(fileURLWithPath: "/Applications/Lupka.app"),
-        onResumeLookup: {},
-        onError: { Issue.record("Unexpected guide error: \($0)") },
-        settingsOpener: { _ in true },
-        activate: {},
-        terminate: {}
+func dragAndDropNeverRestoresPanelOverAuthentication() {
+    var isGranted = false
+    var recoveryCount = 0
+    let controller = makeGuide(
+        isGranted: { isGranted },
+        recoveryPresenter: { _, _, _ in recoveryCount += 1 }
     )
     defer { controller.close() }
     controller.show()
 
     controller.hideForDrag()
+    controller.applicationDidBecomeActive()
     #expect(controller.isVisible == false)
 
     controller.dragDidEnd(completed: false)
@@ -146,29 +77,31 @@ func dragHidesGuideUntilCancellationAndCompletedDropStaysHidden() {
 
     controller.hideForDrag()
     controller.dragDidEnd(completed: true)
+    controller.applicationDidBecomeActive()
+    #expect(controller.isVisible == false)
+
+    isGranted = true
+    controller.applicationDidBecomeActive()
+    #expect(recoveryCount == 1)
     #expect(controller.isVisible == false)
 }
 
 @Test @MainActor
-func grantedGuideOffersTestableRelaunch() {
+func recoveryOffersTestableRelaunch() {
+    var recoveryRelaunch: (() -> Void)?
     var scheduledURLs: [URL] = []
     var terminateCount = 0
     let appURL = URL(fileURLWithPath: "/Applications/Lupka.app")
-    let controller = ScreenRecordingGuideController(
-        model: ScreenRecordingGuideModel(
-            permission: ScreenCapturePermission(preflight: { true }, request: { true })
-        ),
+    let controller = makeGuide(
+        isGranted: { true },
         appURL: appURL,
-        onResumeLookup: {},
-        onError: { Issue.record("Unexpected guide error: \($0)") },
+        recoveryPresenter: { _, _, onRelaunch in recoveryRelaunch = onRelaunch },
         relaunchScheduler: { scheduledURLs.append($0) },
-        activate: {},
         terminate: { terminateCount += 1 }
     )
-    defer { controller.close() }
-    controller.show()
 
-    controller.relaunch()
+    controller.show()
+    recoveryRelaunch?()
 
     #expect(scheduledURLs == [appURL])
     #expect(terminateCount == 1)
@@ -176,15 +109,38 @@ func grantedGuideOffersTestableRelaunch() {
 
 @Test
 func guideAttachesToBottomCenterOfSettings() {
-    let visibleFrame = CGRect(x: 0, y: 0, width: 1_000, height: 800)
-    let settingsFrame = CGRect(x: 100, y: 200, width: 800, height: 600)
-
     let origin = ScreenRecordingGuidePositioner.origin(
         windowSize: CGSize(width: 380, height: 140),
-        settingsFrame: settingsFrame,
-        visibleFrame: visibleFrame
+        settingsFrame: testSettingsFrame,
+        visibleFrame: CGRect(x: 0, y: 0, width: 1_000, height: 800)
     )
 
     #expect(origin.x == 310)
     #expect(origin.y == 212)
+}
+
+@MainActor
+private func makeGuide(
+    isGranted: @escaping () -> Bool = { false },
+    appURL: URL? = URL(fileURLWithPath: "/Applications/Lupka.app"),
+    onResumeLookup: @escaping () -> Void = {},
+    settingsFrameProvider: @escaping () -> CGRect? = { testSettingsFrame },
+    settingsOpener: @escaping (URL) -> Bool = { _ in true },
+    recoveryPresenter: @escaping ScreenRecordingGuideController.RecoveryPresenter = { _, _, _ in },
+    relaunchScheduler: @escaping (URL) throws -> Void = { _ in },
+    terminate: @escaping () -> Void = {}
+) -> ScreenRecordingGuideController {
+    ScreenRecordingGuideController(
+        model: ScreenRecordingGuideModel(
+            permission: ScreenCapturePermission(preflight: isGranted, request: { false })
+        ),
+        appURL: appURL,
+        onResumeLookup: onResumeLookup,
+        onError: { Issue.record("Unexpected guide error: \($0)") },
+        settingsOpener: settingsOpener,
+        settingsFrameProvider: settingsFrameProvider,
+        recoveryPresenter: recoveryPresenter,
+        relaunchScheduler: relaunchScheduler,
+        terminate: terminate
+    )
 }

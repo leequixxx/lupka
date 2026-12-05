@@ -16,18 +16,22 @@ enum ScreenRecordingGuideError: LocalizedError {
 
 @MainActor
 final class ScreenRecordingGuideController: ScreenRecordingGuiding {
+    typealias RecoveryPresenter = (Bool, @escaping () -> Void, @escaping () -> Void) -> Void
+
     private let model: ScreenRecordingGuideModel
     private let appURL: URL?
     private let onResumeLookup: () -> Void
     private let onError: (Error) -> Void
     private let settingsOpener: (URL) -> Bool
-    private let settingsWindowLocator: SystemSettingsWindowLocator
+    private let settingsFrameProvider: () -> CGRect?
+    private let recoveryPresenter: RecoveryPresenter
     private let relaunchScheduler: (URL) throws -> Void
-    private let activate: () -> Void
     private let terminate: () -> Void
     private var window: ScreenRecordingGuidePanel?
     private var viewController: ScreenRecordingGuideViewController?
     private var trackingTimer: Timer?
+    private var isDragging = false
+    private var isWaitingForDropAuthorization = false
 
     init(
         model: ScreenRecordingGuideModel,
@@ -36,8 +40,15 @@ final class ScreenRecordingGuideController: ScreenRecordingGuiding {
         onError: @escaping (Error) -> Void,
         settingsOpener: @escaping (URL) -> Bool = { NSWorkspace.shared.open($0) },
         settingsWindowLocator: SystemSettingsWindowLocator = SystemSettingsWindowLocator(),
+        settingsFrameProvider: (() -> CGRect?)? = nil,
+        recoveryPresenter: @escaping RecoveryPresenter = { canRelaunch, onResume, onRelaunch in
+            presentScreenRecordingRecovery(
+                canRelaunch: canRelaunch,
+                onResume: onResume,
+                onRelaunch: onRelaunch
+            )
+        },
         relaunchScheduler: @escaping (URL) throws -> Void = { try AppRelauncher().schedule(appURL: $0) },
-        activate: @escaping () -> Void = { NSApplication.shared.activate(ignoringOtherApps: true) },
         terminate: @escaping () -> Void = { NSApplication.shared.terminate(nil) }
     ) {
         self.model = model
@@ -45,9 +56,9 @@ final class ScreenRecordingGuideController: ScreenRecordingGuiding {
         self.onResumeLookup = onResumeLookup
         self.onError = onError
         self.settingsOpener = settingsOpener
-        self.settingsWindowLocator = settingsWindowLocator
+        self.settingsFrameProvider = settingsFrameProvider ?? { settingsWindowLocator.windowFrame() }
+        self.recoveryPresenter = recoveryPresenter
         self.relaunchScheduler = relaunchScheduler
-        self.activate = activate
         self.terminate = terminate
     }
 
@@ -56,30 +67,23 @@ final class ScreenRecordingGuideController: ScreenRecordingGuiding {
     }
 
     func show() {
-        makeWindowIfNeeded()
         model.recheckAccess()
-        render()
-        if model.state == .required {
-            openPrivacySettings()
-        } else {
-            window?.showBesidePrivacySettings(settingsFrame: settingsWindowLocator.windowFrame())
-            activate()
+        guard model.state == .required else {
+            completeSetup()
+            return
         }
+        isWaitingForDropAuthorization = false
+        makeWindowIfNeeded()
+        render()
+        openPrivacySettings()
         startTrackingSettingsWindow()
     }
 
     func applicationDidBecomeActive() {
-        guard isVisible else {
+        guard window != nil else {
             return
         }
-        model.recheckAccess()
-        render()
-    }
-
-    func requestAccess() {
-        activate()
-        model.requestAccess()
-        render()
+        refresh()
     }
 
     func openPrivacySettings() {
@@ -87,14 +91,13 @@ final class ScreenRecordingGuideController: ScreenRecordingGuiding {
             onError(ScreenRecordingGuideError.settingsUnavailable)
             return
         }
-        window?.showBesidePrivacySettings(settingsFrame: settingsWindowLocator.windowFrame())
+        updateVisibility()
     }
 
     func resumeLookup() {
         model.recheckAccess()
         guard model.state == .granted else {
-            render()
-            openPrivacySettings()
+            show()
             return
         }
         close()
@@ -104,7 +107,7 @@ final class ScreenRecordingGuideController: ScreenRecordingGuiding {
     func relaunch() {
         model.recheckAccess()
         guard model.state == .granted, let appURL else {
-            render()
+            show()
             return
         }
         do {
@@ -116,22 +119,56 @@ final class ScreenRecordingGuideController: ScreenRecordingGuiding {
     }
 
     func hideForDrag() {
+        isDragging = true
         window?.orderOut(nil)
     }
 
     func dragDidEnd(completed: Bool) {
-        guard !completed else {
-            return
+        isDragging = false
+        isWaitingForDropAuthorization = completed
+        if !completed {
+            updateVisibility()
         }
-        window?.showBesidePrivacySettings(settingsFrame: settingsWindowLocator.windowFrame())
     }
 
     func close() {
         trackingTimer?.invalidate()
         trackingTimer = nil
+        isDragging = false
+        isWaitingForDropAuthorization = false
         window?.close()
         window = nil
         viewController = nil
+    }
+
+    private func refresh() {
+        model.recheckAccess()
+        guard model.state == .required else {
+            completeSetup()
+            return
+        }
+        render()
+        updateVisibility()
+    }
+
+    private func completeSetup() {
+        close()
+        recoveryPresenter(
+            appURL != nil,
+            { [weak self] in self?.resumeLookup() },
+            { [weak self] in self?.relaunch() }
+        )
+    }
+
+    private func updateVisibility() {
+        guard window != nil, !isDragging, !isWaitingForDropAuthorization else {
+            return
+        }
+        guard let settingsFrame = settingsFrameProvider() else {
+            window?.orderOut(nil)
+            return
+        }
+        window?.showBesidePrivacySettings(settingsFrame: settingsFrame)
     }
 
     private func startTrackingSettingsWindow() {
@@ -140,10 +177,7 @@ final class ScreenRecordingGuideController: ScreenRecordingGuiding {
         }
         let timer = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in
             Task { @MainActor in
-                guard let self, self.isVisible else {
-                    return
-                }
-                self.window?.attach(to: self.settingsWindowLocator.windowFrame())
+                self?.refresh()
             }
         }
         RunLoop.main.add(timer, forMode: .common)
@@ -157,9 +191,6 @@ final class ScreenRecordingGuideController: ScreenRecordingGuiding {
         let viewController = ScreenRecordingGuideViewController(
             appURL: appURL,
             actions: ScreenRecordingGuideViewController.Actions(
-                requestAccess: { [weak self] in self?.requestAccess() },
-                resumeLookup: { [weak self] in self?.resumeLookup() },
-                relaunch: { [weak self] in self?.relaunch() },
                 close: { [weak self] in self?.close() },
                 dragStarted: { [weak self] in self?.hideForDrag() },
                 dragEnded: { [weak self] completed in self?.dragDidEnd(completed: completed) }
@@ -174,7 +205,6 @@ final class ScreenRecordingGuideController: ScreenRecordingGuiding {
         if let viewController {
             viewController.render(model)
             window?.setContentSize(viewController.view.fittingSize)
-            window?.attach(to: settingsWindowLocator.windowFrame())
         }
     }
 }

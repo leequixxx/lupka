@@ -20,11 +20,12 @@ final class SystemSettingsWindowLocator {
     }
 
     func windowFrame() -> CGRect? {
-        guard let processID = applications().first(where: {
+        guard let application = applications().first(where: {
             $0.bundleIdentifier == "com.apple.systempreferences"
-        })?.processIdentifier else {
+        }), application.isActive else {
             return nil
         }
+        let processID = application.processIdentifier
         return Self.windowFrame(
             windows: windows(),
             processID: processID,

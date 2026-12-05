@@ -3,9 +3,6 @@ import AppKit
 @MainActor
 final class ScreenRecordingGuideViewController: NSViewController {
     struct Actions {
-        let requestAccess: () -> Void
-        let resumeLookup: () -> Void
-        let relaunch: () -> Void
         let close: () -> Void
         let dragStarted: () -> Void
         let dragEnded: (Bool) -> Void
@@ -15,9 +12,6 @@ final class ScreenRecordingGuideViewController: NSViewController {
     private let actions: Actions
     private let instructionsLabel = NSTextField(wrappingLabelWithString: "")
     private let arrowImage = NSImageView()
-    private lazy var requestButton = makeButton("Request Access", action: #selector(requestAccess))
-    private lazy var resumeButton = makeButton("Resume Lookup", action: #selector(resumeLookup))
-    private lazy var relaunchButton = makeButton("Relaunch Lupka", action: #selector(relaunch))
     private var dragView: DraggableAppView?
 
     init(appURL: URL?, actions: Actions) {
@@ -32,6 +26,8 @@ final class ScreenRecordingGuideViewController: NSViewController {
     }
 
     override func loadView() {
+        arrowImage.image = NSImage(systemSymbolName: "arrow.up.circle.fill", accessibilityDescription: "Drag up")
+        arrowImage.contentTintColor = .systemBlue
         arrowImage.imageScaling = .scaleProportionallyUpOrDown
         arrowImage.translatesAutoresizingMaskIntoConstraints = false
         arrowImage.widthAnchor.constraint(equalToConstant: 28).isActive = true
@@ -58,11 +54,6 @@ final class ScreenRecordingGuideViewController: NSViewController {
             self.dragView = dragView
             rows.append(dragView)
         }
-        rows.append(requestButton)
-        let recoveryRow = NSStackView(views: [resumeButton, relaunchButton])
-        recoveryRow.orientation = .horizontal
-        recoveryRow.spacing = 8
-        rows.append(recoveryRow)
 
         let stack = NSStackView(views: rows)
         stack.orientation = .vertical
@@ -93,24 +84,10 @@ final class ScreenRecordingGuideViewController: NSViewController {
     }
 
     func render(_ model: ScreenRecordingGuideModel) {
-        let isGranted = model.state == .granted
-        instructionsLabel.stringValue = isGranted ? model.statusText : instructions(for: model)
-        instructionsLabel.textColor = isGranted ? .systemGreen : .labelColor
-        arrowImage.image = NSImage(
-            systemSymbolName: isGranted ? "checkmark.circle.fill" : "arrow.up.circle.fill",
-            accessibilityDescription: isGranted ? "Access granted" : "Drag up"
-        )
-        arrowImage.contentTintColor = isGranted ? .systemGreen : .systemBlue
-        dragView?.isHidden = isGranted
-        requestButton.isHidden = isGranted || model.hasRequestedAccess
-        resumeButton.isHidden = !isGranted
-        relaunchButton.isHidden = !isGranted || appURL == nil
+        instructionsLabel.stringValue = instructions(for: model)
     }
 
     private func instructions(for model: ScreenRecordingGuideModel) -> String {
-        if model.hasRequestedAccess {
-            return model.statusText
-        }
         guard appURL == nil else {
             return model.instructions.steps
         }
@@ -120,14 +97,5 @@ final class ScreenRecordingGuideViewController: NSViewController {
         ) + " Drag-and-drop is available in the packaged Lupka.app."
     }
 
-    private func makeButton(_ title: String, action: Selector) -> NSButton {
-        let button = NSButton(title: title, target: self, action: action)
-        button.bezelStyle = .rounded
-        return button
-    }
-
-    @objc private func requestAccess() { actions.requestAccess() }
-    @objc private func resumeLookup() { actions.resumeLookup() }
-    @objc private func relaunch() { actions.relaunch() }
     @objc private func close() { actions.close() }
 }
