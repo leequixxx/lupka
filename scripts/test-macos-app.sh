@@ -32,7 +32,7 @@ cleanup() {
 trap cleanup EXIT
 
 ditto "$app_dir" "$smoke_dir/Lupka.app"
-"$relocated_executable" >"$stdout_log" 2>"$stderr_log" &
+LUPKA_DISABLE_ONBOARDING=1 "$relocated_executable" >"$stdout_log" 2>"$stderr_log" &
 pid=$!
 
 started=false

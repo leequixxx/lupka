@@ -3,6 +3,25 @@ import Testing
 
 @testable import Lupka
 
+@MainActor
+final class StubWelcome: WelcomePresenting {
+    private(set) var showCount = 0
+
+    func show() {
+        showCount += 1
+    }
+}
+
+final class StubOnboardingStore: OnboardingStoring {
+    private(set) var hasPresentedWelcome = false
+    private(set) var presentationCount = 0
+
+    func markWelcomePresented() {
+        hasPresentedWelcome = true
+        presentationCount += 1
+    }
+}
+
 @Test
 func welcomeIsPresentedOnlyOnce() {
     let suiteName = "io.lupka.tests.onboarding.\(UUID().uuidString)"
@@ -13,6 +32,30 @@ func welcomeIsPresentedOnlyOnce() {
     #expect(store.hasPresentedWelcome == false)
     store.markWelcomePresented()
     #expect(store.hasPresentedWelcome)
+}
+
+@Test @MainActor
+func appDelegatePresentsWelcomeOnlyOnFirstLaunch() {
+    let welcome = StubWelcome()
+    let store = StubOnboardingStore()
+    let coordinator = LookupCoordinator(
+        capturer: StubCapturer(result: .failure(ScreenCaptureError.permissionDenied)),
+        pointerLocator: StubPointerLocator(displayID: 7),
+        lookupFlow: RecordingLookupFlow(),
+        onError: { _ in }
+    )
+    let delegate = AppDelegate(
+        coordinator: coordinator,
+        onError: { _ in },
+        welcome: welcome,
+        onboardingStore: store
+    )
+
+    delegate.presentWelcomeIfNeeded()
+    delegate.presentWelcomeIfNeeded()
+
+    #expect(welcome.showCount == 1)
+    #expect(store.presentationCount == 1)
 }
 
 @Test @MainActor

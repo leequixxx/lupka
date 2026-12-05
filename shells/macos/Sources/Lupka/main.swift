@@ -110,7 +110,9 @@ let welcomeController = WelcomeWindowController(
         screenRecordingGuide.show()
     }
 )
-let onboardingStore = UserDefaultsOnboardingStore()
+let onboardingStore: (any OnboardingStoring)? = environment["LUPKA_DISABLE_ONBOARDING"] == "1"
+    ? nil
+    : UserDefaultsOnboardingStore()
 let delegate = AppDelegate(
     coordinator: coordinator,
     onError: presentError,

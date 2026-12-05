@@ -58,6 +58,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } catch {
             onError(error)
         }
+        presentWelcomeIfNeeded()
+    }
+
+    func presentWelcomeIfNeeded() {
         if let welcome, let onboardingStore, !onboardingStore.hasPresentedWelcome {
             welcome.show()
             onboardingStore.markWelcomePresented()
