@@ -24,6 +24,12 @@ final class LookupCoordinator {
     private let onOCRPopupPresented: (UInt64) -> Void
     private let now: () -> UInt64
     private var isLookupInProgress = false
+    private var pendingLookup: PendingLookup?
+
+    private struct PendingLookup {
+        let sourceApp: String
+        let pointer: PointerSnapshot
+    }
 
     init(
         capturer: any ScreenCapturing,
@@ -50,38 +56,59 @@ final class LookupCoordinator {
     func handleHotKey() async {
         if let popup, popup.isVisible {
             popup.dismiss()
+            pendingLookup = nil
             return
         }
         guard !isLookupInProgress else {
             return
         }
+
+        let pending: PendingLookup
+        do {
+            pending = PendingLookup(sourceApp: sourceApp(), pointer: try pointerLocator.pointer())
+        } catch {
+            onError(error)
+            return
+        }
+        await performLookup(pending)
+    }
+
+    func resumeLookup() async {
+        guard !isLookupInProgress, let pendingLookup else {
+            return
+        }
+        await performLookup(pendingLookup)
+    }
+
+    private func performLookup(_ pending: PendingLookup) async {
         isLookupInProgress = true
         defer { isLookupInProgress = false }
         let lookupStartedAt = now()
 
         do {
-            let capturedSourceApp = sourceApp()
-            let pointer = try pointerLocator.pointer()
             let displays = try await capturer.capture()
-            guard displays.contains(where: { $0.displayID == pointer.displayID }) else {
+            guard displays.contains(where: { $0.displayID == pending.pointer.displayID }) else {
                 throw LookupCaptureError.pointerDisplayNotCaptured
             }
             let capture = LookupCapture(
                 displays: displays,
-                pointer: pointer.position,
-                pointerDisplayID: pointer.displayID,
-                sourceApp: capturedSourceApp
+                pointer: pending.pointer.position,
+                pointerDisplayID: pending.pointer.displayID,
+                sourceApp: pending.sourceApp
             )
             try await lookupFlow.lookup(capture) {
                 onOCRPopupPresented((now() - lookupStartedAt) / 1_000_000)
             }
+            pendingLookup = nil
         } catch ScreenCaptureError.permissionDenied {
+            pendingLookup = pending
             if let onScreenRecordingDenied {
                 onScreenRecordingDenied()
             } else {
                 onError(ScreenCaptureError.permissionDenied)
             }
         } catch {
+            pendingLookup = nil
             onError(error)
         }
     }

@@ -100,7 +100,7 @@ screenRecordingGuide = ScreenRecordingGuideController(
     appURL: installedAppURL,
     onResumeLookup: {
         Task {
-            await coordinator.handleHotKey()
+            await coordinator.resumeLookup()
         }
     },
     onError: presentError
