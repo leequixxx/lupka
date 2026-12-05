@@ -36,12 +36,23 @@ enum KeychainAPIKeyError: LocalizedError, Equatable {
 }
 
 struct KeychainAPIKeyStore: APIKeyReading {
+    typealias CopyMatching = @Sendable (
+        CFDictionary,
+        UnsafeMutablePointer<CFTypeRef?>?
+    ) -> OSStatus
+
     let service: String
     let account: String
+    private let copyMatching: CopyMatching
 
-    init(service: String = "io.lupka.openai", account: String = "default") {
+    init(
+        service: String = "io.lupka.openai",
+        account: String = "default",
+        copyMatching: @escaping CopyMatching = SecItemCopyMatching
+    ) {
         self.service = service
         self.account = account
+        self.copyMatching = copyMatching
     }
 
     func readAPIKey(allowingInteraction: Bool) throws -> String {
@@ -52,7 +63,7 @@ struct KeychainAPIKeyStore: APIKeyReading {
         authenticationContext.interactionNotAllowed = !allowingInteraction
         query[kSecUseAuthenticationContext as String] = authenticationContext
         var item: CFTypeRef?
-        let status = SecItemCopyMatching(query as CFDictionary, &item)
+        let status = copyMatching(query as CFDictionary, &item)
         guard status != errSecItemNotFound else {
             throw KeychainAPIKeyError.notFound
         }

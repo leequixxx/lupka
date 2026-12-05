@@ -54,6 +54,7 @@ func authorizationKeepsTheSelectionAndShowsTheTranslationAfterExplicitApproval()
     #expect(authorizationCount == 0)
 
     await model.authorizeTranslation()
+    await model.authorizeTranslation()
 
     #expect(model.state == .translated)
     #expect(model.translation == makePopupTranslation())
@@ -71,6 +72,24 @@ func cancellingKeychainAuthorizationKeepsTheAuthorizeActionAvailable() async {
 
     #expect(model.state == .authorizationRequired)
     #expect(model.selection == makePopupSelection())
+}
+
+@Test @MainActor
+func keychainAuthorizationStateDoesNotAutomaticallyDismiss() async throws {
+    var dismissalCount = 0
+    let model = PopupModel(
+        selection: makePopupSelection(),
+        errorDismissalDelay: 0.005,
+        onDismiss: { dismissalCount += 1 }
+    )
+    model.showAuthorizationRequired {
+        makePopupTranslation()
+    }
+
+    try await Task.sleep(nanoseconds: 20_000_000)
+
+    #expect(model.state == .authorizationRequired)
+    #expect(dismissalCount == 0)
 }
 
 @Test @MainActor
