@@ -10,9 +10,10 @@ build: bindings
 app: build
 	./scripts/package-macos-app.sh
 
-test: bindings
+test: app
 	cargo test --workspace
 	swift test --package-path shells/macos
+	./scripts/test-macos-app.sh
 
 run: bindings
 	swift run --package-path shells/macos lupka
