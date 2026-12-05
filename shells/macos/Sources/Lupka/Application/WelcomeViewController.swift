@@ -38,7 +38,7 @@ final class WelcomeViewController: NSViewController {
 
     private let onScreenRecordingSetup: () -> Void
     private let isScreenRecordingGranted: Bool
-    private(set) var stepButtons: [NSButton] = []
+    private(set) var stepViews: [WelcomeStepView] = []
 
     init(
         onScreenRecordingSetup: @escaping () -> Void,
@@ -63,28 +63,28 @@ final class WelcomeViewController: NSViewController {
         subtitle.textColor = .secondaryLabelColor
         subtitle.preferredMaxLayoutWidth = 480
 
-        stepButtons = Self.steps.enumerated().map { index, step in
+        stepViews = Self.steps.enumerated().map { index, step in
             let isCompleted = index == 0 && isScreenRecordingGranted
             let isEnabled = step.isEnabled && !isCompleted
-            return makeStepButton(
+            return WelcomeStepView(
                 number: index + 1,
                 title: step.title,
                 subtitle: isCompleted ? "Screen Recording is enabled." : step.subtitle,
                 systemImageName: isCompleted ? "checkmark.circle.fill" : step.systemImageName,
                 isEnabled: isEnabled,
                 isCompleted: isCompleted,
-                action: isEnabled ? #selector(selectScreenRecording) : #selector(noAction)
+                action: isEnabled ? onScreenRecordingSetup : {}
             )
         }
 
-        let stack = NSStackView(views: [title, subtitle] + stepButtons)
+        let stack = NSStackView(views: [title, subtitle] + stepViews)
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 16
         stack.translatesAutoresizingMaskIntoConstraints = false
-        for button in stepButtons {
-            button.leadingAnchor.constraint(equalTo: stack.leadingAnchor).isActive = true
-            button.trailingAnchor.constraint(equalTo: stack.trailingAnchor).isActive = true
+        for step in stepViews {
+            step.leadingAnchor.constraint(equalTo: stack.leadingAnchor).isActive = true
+            step.trailingAnchor.constraint(equalTo: stack.trailingAnchor).isActive = true
         }
 
         let root = NSView()
@@ -98,79 +98,4 @@ final class WelcomeViewController: NSViewController {
         ])
         view = root
     }
-
-    private func makeStepButton(
-        number: Int,
-        title: String,
-        subtitle: String,
-        systemImageName: String,
-        isEnabled: Bool,
-        isCompleted: Bool,
-        action: Selector = #selector(noAction)
-    ) -> NSButton {
-        let button = NSButton(title: "", target: self, action: action)
-        let paragraphStyle = NSMutableParagraphStyle()
-        paragraphStyle.alignment = .left
-        paragraphStyle.lineSpacing = 5
-        let text = NSMutableAttributedString(
-            string: "\(number). \(title)\n",
-            attributes: [
-                .font: NSFont.systemFont(ofSize: 17, weight: .semibold),
-                .foregroundColor: isCompleted ? NSColor.systemGreen : NSColor.labelColor,
-                .paragraphStyle: paragraphStyle,
-            ]
-        )
-        text.append(NSAttributedString(
-            string: subtitle,
-            attributes: [
-                .font: NSFont.systemFont(ofSize: 13),
-                .foregroundColor: isCompleted ? NSColor.systemGreen : NSColor.secondaryLabelColor,
-                .paragraphStyle: paragraphStyle,
-            ]
-        ))
-        let imageView = NSImageView()
-        imageView.image = NSImage(systemSymbolName: systemImageName, accessibilityDescription: title)
-        imageView.contentTintColor = isCompleted ? .systemGreen : .labelColor
-        imageView.imageScaling = .scaleProportionallyUpOrDown
-        imageView.translatesAutoresizingMaskIntoConstraints = false
-        let textLabel = NSTextField(wrappingLabelWithString: "")
-        textLabel.attributedStringValue = text
-        textLabel.translatesAutoresizingMaskIntoConstraints = false
-        button.addSubview(imageView)
-        button.addSubview(textLabel)
-        button.contentTintColor = isCompleted ? .systemGreen : .labelColor
-        NSLayoutConstraint.activate([
-            imageView.leadingAnchor.constraint(equalTo: button.leadingAnchor, constant: 16),
-            imageView.centerYAnchor.constraint(equalTo: button.centerYAnchor),
-            imageView.widthAnchor.constraint(equalToConstant: 28),
-            imageView.heightAnchor.constraint(equalToConstant: 28),
-            textLabel.leadingAnchor.constraint(equalTo: imageView.trailingAnchor, constant: 14),
-            textLabel.trailingAnchor.constraint(equalTo: button.trailingAnchor, constant: -16),
-            textLabel.centerYAnchor.constraint(equalTo: button.centerYAnchor),
-        ])
-        button.cell?.alignment = .left
-        button.cell?.wraps = true
-        button.isBordered = false
-        button.isEnabled = isEnabled
-        button.alphaValue = isEnabled || isCompleted ? 1 : 0.55
-        button.wantsLayer = true
-        button.layer?.backgroundColor = isCompleted
-            ? NSColor.systemGreen.withAlphaComponent(0.12).cgColor
-            : NSColor.labelColor.withAlphaComponent(0.06).cgColor
-        button.layer?.borderColor = isCompleted
-            ? NSColor.systemGreen.withAlphaComponent(0.45).cgColor
-            : NSColor.labelColor.withAlphaComponent(0.12).cgColor
-        button.layer?.borderWidth = 1
-        button.layer?.cornerRadius = 10
-        button.translatesAutoresizingMaskIntoConstraints = false
-        button.heightAnchor.constraint(equalToConstant: 76).isActive = true
-        button.setAccessibilityLabel("\(number). \(title)\(isCompleted ? " — enabled" : "")")
-        return button
-    }
-
-    @objc private func selectScreenRecording() {
-        onScreenRecordingSetup()
-    }
-
-    @objc private func noAction() {}
 }

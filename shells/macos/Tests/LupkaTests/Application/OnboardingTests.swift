@@ -81,13 +81,44 @@ func welcomeShowsIconsAndCompletedScreenRecordingState() {
     )
     _ = controller.view
 
-    #expect(controller.stepButtons.count == 4)
-    #expect(controller.stepButtons.allSatisfy { button in
-        button.subviews.contains { ($0 as? NSImageView)?.image != nil }
-    })
-    #expect(controller.stepButtons.first?.isEnabled == false)
-    #expect(controller.stepButtons.first?.contentTintColor == .systemGreen)
-    #expect(controller.stepButtons.first?.accessibilityLabel()?.contains("enabled") == true)
+    #expect(controller.stepViews.count == 4)
+    #expect(controller.stepViews.allSatisfy { $0.iconView.image != nil })
+    #expect(controller.stepViews.first?.isEnabled == false)
+    #expect(controller.stepViews.first?.iconView.contentTintColor == .systemGreen)
+    #expect(controller.stepViews.first?.accessibilityLabel()?.contains("enabled") == true)
+}
+
+@Test @MainActor
+func welcomeStepClickKeepsTextUnchanged() throws {
+    var actionCount = 0
+    let view = WelcomeStepView(
+        number: 1,
+        title: "Set Up Screen Recording",
+        subtitle: "Allow capture.",
+        systemImageName: "display",
+        isEnabled: true,
+        isCompleted: false,
+        action: { actionCount += 1 }
+    )
+    view.frame.size = NSSize(width: 484, height: 76)
+    let text = view.textLabel.attributedStringValue.copy() as! NSAttributedString
+    let event = try #require(NSEvent.mouseEvent(
+        with: .leftMouseDown,
+        location: .zero,
+        modifierFlags: [],
+        timestamp: 0,
+        windowNumber: 0,
+        context: nil,
+        eventNumber: 0,
+        clickCount: 1,
+        pressure: 1
+    ))
+
+    view.mouseDown(with: event)
+    #expect(view.textLabel.attributedStringValue.isEqual(to: text))
+    view.mouseUp(with: event)
+    #expect(actionCount == 1)
+    #expect(view.textLabel.attributedStringValue.isEqual(to: text))
 }
 
 @Test @MainActor
