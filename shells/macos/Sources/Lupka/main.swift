@@ -2,31 +2,47 @@ import AppKit
 import LupkaCore
 
 let info = coreInfo()
-writeToConsole("\(info.name) \(info.version)")
+writeDiagnostic("\(info.name) \(info.version)")
 
 let application = NSApplication.shared
 application.setActivationPolicy(.accessory)
 let activeProfileRecognitionLanguages = ["en-US"]
 let environment = ProcessInfo.processInfo.environment
+let apiKeyStore = KeychainAPIKeyStore()
+let authentication = OpenAITranslationService.Authentication(
+    rawValue: environment["LUPKA_OPENAI_AUTH"] ?? "keychain"
+)
 let translator: (any Translating)?
 if let baseURL = environment["LUPKA_OPENAI_BASE_URL"], let model = environment["LUPKA_OPENAI_MODEL"] {
     translator = OpenAITranslationService(
         baseURL: baseURL,
         model: model,
         reasoningEffort: environment["LUPKA_OPENAI_REASONING_EFFORT"],
-        authentication: .init(rawValue: environment["LUPKA_OPENAI_AUTH"] ?? "keychain"),
-        apiKeyStore: KeychainAPIKeyStore(),
+        authentication: authentication,
+        apiKeyStore: apiKeyStore,
         onEvent: { event in
             switch event {
             case .started:
-                writeToConsole("Translation request started (model: \(model)).")
+                writeDiagnostic("Translation request started (model: \(model)).")
             case .finished(let milliseconds):
-                writeToConsole("Translation response received in \(milliseconds) ms.")
+                writeDiagnostic("Translation response received in \(milliseconds) ms.")
             }
         }
     )
 } else {
     translator = UnavailableTranslationService()
+}
+let providerKeyAuthorizer: (() async throws -> Void)?
+if environment["LUPKA_OPENAI_BASE_URL"] != nil,
+   environment["LUPKA_OPENAI_MODEL"] != nil,
+   authentication == .keychain {
+    providerKeyAuthorizer = {
+        _ = try await Task.detached(priority: .userInitiated) {
+            try apiKeyStore.readAPIKey(allowingInteraction: true)
+        }.value
+    }
+} else {
+    providerKeyAuthorizer = nil
 }
 let backlogURL = environment["LUPKA_BACKLOG_FILE"].map {
     URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath)
@@ -55,6 +71,9 @@ let coordinator = LookupCoordinator(
         onTranslation: { translation in
             popupController.showTranslation(translation)
         },
+        onAuthorizationRequired: { authorizationHandler in
+            popupController.showAuthorizationRequired(using: authorizationHandler)
+        },
         onResult: { selection, capture in
             popupController.showLoading(for: selection, in: capture, at: capture.pointer)
         }
@@ -67,13 +86,14 @@ let coordinator = LookupCoordinator(
     },
     popup: popupController,
     onOCRPopupPresented: { milliseconds in
-        writeToConsole("OCR popup presented in \(milliseconds) ms.")
+        writeDiagnostic("OCR popup presented in \(milliseconds) ms.")
     }
 )
 let delegate = AppDelegate(
     coordinator: coordinator,
     onError: presentError,
-    popup: popupController
+    popup: popupController,
+    providerKeyAuthorizer: providerKeyAuthorizer
 )
 application.delegate = delegate
 application.run()

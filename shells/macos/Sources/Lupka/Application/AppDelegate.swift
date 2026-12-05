@@ -1,5 +1,8 @@
 import AppKit
 import Foundation
+import OSLog
+
+private let diagnosticLogger = Logger(subsystem: "io.lupka.app", category: "Diagnostics")
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -7,15 +10,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let popup: (any PopupDismissing)?
     private let hotKey: CarbonHotKey
     private let onError: (Error) -> Void
+    private let statusItem: StatusItemController
 
     init(
         coordinator: LookupCoordinator,
         onError: @escaping (Error) -> Void,
-        popup: (any PopupDismissing)? = nil
+        popup: (any PopupDismissing)? = nil,
+        providerKeyAuthorizer: (() async throws -> Void)? = nil
     ) {
         self.coordinator = coordinator
         self.onError = onError
         self.popup = popup
+        statusItem = StatusItemController(
+            providerKeyAuthorizer: providerKeyAuthorizer,
+            onError: onError
+        )
         hotKey = CarbonHotKey {
             Task {
                 await coordinator.handleHotKey()
@@ -24,9 +33,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        statusItem.start()
         do {
             try hotKey.start()
-            writeToConsole("Lupka is running. Press \(HotKeyDefinition.default.displayName) to look up a word.")
+            writeDiagnostic("Lupka is running. Press \(HotKeyDefinition.default.displayName) to look up a word.")
         } catch {
             onError(error)
         }
@@ -53,4 +63,9 @@ func presentError(_ error: Error) {
 
 func writeToConsole(_ message: String, to handle: FileHandle = .standardOutput) {
     handle.write(Data("\(message)\n".utf8))
+}
+
+func writeDiagnostic(_ message: String) {
+    writeToConsole(message)
+    diagnosticLogger.log("\(message, privacy: .public)")
 }

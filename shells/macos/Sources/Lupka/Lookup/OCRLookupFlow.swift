@@ -17,6 +17,8 @@ enum OCRLookupError: LocalizedError {
 
 @MainActor
 final class OCRLookupFlow: LookupFlow {
+    typealias AuthorizationHandler = () async throws -> Translation
+
     private let recognizer: any TextRecognizing
     private let selector: HoverWordSelector
     private let recognitionLanguages: [String]
@@ -24,6 +26,7 @@ final class OCRLookupFlow: LookupFlow {
     private let targetLanguage: String
     private let translator: (any Translating)?
     private let onTranslation: (Translation) -> Void
+    private let onAuthorizationRequired: (@escaping AuthorizationHandler) -> Void
     private let onResult: (WordSelection, LookupCapture) -> Void
     private let recognitionRegionSize = CGSize(width: 1_200, height: 160)
 
@@ -35,6 +38,7 @@ final class OCRLookupFlow: LookupFlow {
         recognizer: (any TextRecognizing)? = nil,
         selector: HoverWordSelector = HoverWordSelector(),
         onTranslation: @escaping (Translation) -> Void = { _ in },
+        onAuthorizationRequired: @escaping (@escaping AuthorizationHandler) -> Void = { _ in },
         onResult: @escaping (WordSelection, LookupCapture) -> Void
     ) {
         self.recognitionLanguages = recognitionLanguages
@@ -46,6 +50,7 @@ final class OCRLookupFlow: LookupFlow {
         )
         self.selector = selector
         self.onTranslation = onTranslation
+        self.onAuthorizationRequired = onAuthorizationRequired
         self.onResult = onResult
     }
 
@@ -66,14 +71,19 @@ final class OCRLookupFlow: LookupFlow {
         guard let translator else {
             return
         }
-        let translation = try await translator.translate(
-            TranslationRequest(
-                word: selection.target.text,
-                context: selection.sourceLine,
-                source: sourceLanguage,
-                target: targetLanguage
-            )
+        let request = TranslationRequest(
+            word: selection.target.text,
+            context: selection.sourceLine,
+            source: sourceLanguage,
+            target: targetLanguage
         )
-        onTranslation(translation)
+        do {
+            let translation = try await translator.translate(request)
+            onTranslation(translation)
+        } catch KeychainAPIKeyError.authorizationRequired {
+            onAuthorizationRequired {
+                try await translator.translate(request, allowingKeychainInteraction: true)
+            }
+        }
     }
 }

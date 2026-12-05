@@ -13,8 +13,10 @@ xcuserdata/
 .swiftpm/
 
 # Local secrets and configs containing keys
-config.local.json
+.env
 *.env
+!.env.example
+config.local.json
 
 # OpenTofu / Terraform
 .terraform/

@@ -1,4 +1,4 @@
-.PHONY: bindings build test run fmt lint docs infra
+.PHONY: bindings build app open test run fmt lint docs infra
 
 bindings:
 	./scripts/generate-macos-bindings.sh
@@ -7,9 +7,19 @@ build: bindings
 	cargo build --workspace
 	swift build --package-path shells/macos
 
-test: bindings
+app: build
+	./scripts/package-macos-app.sh
+
+open:
+	./scripts/launch-macos-app.sh --check
+	$(MAKE) app
+	./scripts/launch-macos-app.sh
+
+test: build
 	cargo test --workspace
 	swift test --package-path shells/macos
+	LUPKA_APP_DIR="$(CURDIR)/target/macos/test/Lupka.app" ./scripts/package-macos-app.sh
+	LUPKA_APP_DIR="$(CURDIR)/target/macos/test/Lupka.app" ./scripts/test-macos-app.sh
 
 run: bindings
 	swift run --package-path shells/macos lupka

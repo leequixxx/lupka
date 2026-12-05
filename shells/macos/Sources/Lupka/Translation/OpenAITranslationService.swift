@@ -8,7 +8,13 @@ enum TranslationRequestEvent: Equatable {
 
 @MainActor
 protocol Translating {
-    func translate(_ request: TranslationRequest) async throws -> Translation
+    func translate(_ request: TranslationRequest, allowingKeychainInteraction: Bool) async throws -> Translation
+}
+
+extension Translating {
+    func translate(_ request: TranslationRequest) async throws -> Translation {
+        try await translate(request, allowingKeychainInteraction: false)
+    }
 }
 
 @MainActor
@@ -49,7 +55,10 @@ struct OpenAITranslationService: Translating {
         self.onEvent = onEvent
     }
 
-    func translate(_ request: TranslationRequest) async throws -> Translation {
+    func translate(
+        _ request: TranslationRequest,
+        allowingKeychainInteraction: Bool
+    ) async throws -> Translation {
         let startedAt = now()
         onEvent(.started)
         guard let authentication else {
@@ -61,7 +70,9 @@ struct OpenAITranslationService: Translating {
         let apiKeyStore = apiKeyStore
         let coreTranslate = coreTranslate
         let translation = try await Task.detached(priority: .userInitiated) {
-            let apiKey = authentication == .keychain ? try apiKeyStore.readAPIKey() : nil
+            let apiKey = authentication == .keychain
+                ? try apiKeyStore.readAPIKey(allowingInteraction: allowingKeychainInteraction)
+                : nil
             return try coreTranslate(
                 OpenAiProviderConfig(
                     baseUrl: baseURL,

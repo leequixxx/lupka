@@ -70,6 +70,17 @@ struct PopupView: View {
                 Text("Translating…")
                     .foregroundStyle(.secondary)
             }
+        case .authorizationRequired:
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Lupka needs your permission to read the provider key from Keychain.")
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Authorize Translation") {
+                    Task {
+                        await model.authorizeTranslation()
+                    }
+                }
+            }
         case .translated:
             HStack {
                 Button("＋ Add to backlog") {

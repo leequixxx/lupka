@@ -49,6 +49,13 @@ final class PopupController: PopupPresenting {
         model?.showTranslation(translation)
     }
 
+    func showAuthorizationRequired(using authorizationHandler: @escaping PopupModel.AuthorizationHandler) {
+        guard isVisible else {
+            return
+        }
+        model?.showAuthorizationRequired(using: authorizationHandler)
+    }
+
     func showError(_ error: Error) {
         if let model, isVisible {
             model.showError(error)
@@ -87,7 +94,10 @@ final class PopupController: PopupPresenting {
             selection: selection,
             saveHandler: popupSaveHandler,
             containsLemma: containsLemma,
-            onDismiss: { [weak self] in
+            onDismiss: { [weak self] dismissedModel in
+                guard self?.model === dismissedModel else {
+                    return
+                }
                 self?.dismiss()
             }
         )

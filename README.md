@@ -63,11 +63,15 @@ See [ADR-0002: Rust core and native shells](docs/adr/0002-rust-core-and-native-s
 
 ## Project status
 
-Early development. On macOS 14 or later, **Control–Option–Space** captures all available displays through ScreenCaptureKit, runs on-device Apple Vision OCR, and selects the word and source line under the pointer. The bootstrap uses `en-US` OCR languages until profile management is implemented. An optional OpenAI-compatible provider translates the selection with a macOS Keychain credential or in explicitly configured unauthenticated mode. A non-activating popup shows the selection, translation, and interaction states. Saving writes a deduplicated Markdown backlog entry and a cropped PNG. There is no stable release or installation path. Expect the design and implementation to change.
+Early development. On macOS 14 or later, **Control–Option–Space** captures all available displays through ScreenCaptureKit, runs on-device Apple Vision OCR, and selects the word and source line under the pointer. The bootstrap uses `en-US` OCR languages until profile management is implemented. An optional OpenAI-compatible provider translates the selection with a macOS Keychain credential or in explicitly configured unauthenticated mode. A non-activating popup shows the selection, translation, and interaction states. Saving writes a deduplicated Markdown backlog entry and a cropped PNG. `make app` builds a locally signed, Finder-launchable app; there is no stable public release. Expect the design and implementation to change.
 
-## Running the macOS bootstrap
+## Running the macOS app
 
-Run `make run`, then press **Control–Option–Space**. Lupka requests only Screen Recording permission for capture; the Carbon hotkey does not request Accessibility permission. If you start Lupka from a terminal, macOS attributes the permission to that terminal application. Enable it in **System Settings → Privacy & Security → Screen Recording** and restart Lupka after changing the setting.
+Run `make app`, then open `target/macos/Lupka.app` from Finder or with `open target/macos/Lupka.app`. The bundle identifier is `io.lupka.app`. The Rust core is bundled in `Contents/Frameworks`, so the complete `Lupka.app` can be copied to `/Applications` or another folder and launched without the checkout. Use the magnifying-glass status item to quit Lupka or access hosted-provider setup.
+
+Press **Control–Option–Space** to look up a word. Lupka requests only Screen Recording permission for capture; the Carbon hotkey does not request Accessibility permission. Enable **Lupka** in **System Settings → Privacy & Security → Screen Recording** and restart it after changing the setting. Terminal does not need access for a Finder launch: disable **Terminal** (or another previously used terminal) in the same list and leave it disabled.
+
+`make run` remains available for development. A direct terminal launch attributes Screen Recording to the terminal instead of Lupka and is not a substitute for validating the packaged app.
 
 The current shell captures the multi-display frame set, runs on-device OCR on a pointer-centered region, and performs hover word/context selection against the original display coordinates. Vision is prewarmed at launch using a synthetic text image, never a screen capture; the first lookup waits for that warm-up if it is still running. The popup shows the selected word and source line while translation is loading, then fills in the lemma, part of speech, translation, and note. Esc, ✕, or the same hotkey dismisses it without activating Lupka; errors dismiss automatically. Only the documented backlog entry and cropped image are persisted; original screenshots and recognized text are not logged.
 
@@ -80,6 +84,26 @@ The Rust core also exposes CSV, JSON, and JSONL sinks through uniffi. All three 
 ### Optional translation provider
 
 Translation requires both `LUPKA_OPENAI_BASE_URL` and `LUPKA_OPENAI_MODEL`. Set `LUPKA_OPENAI_AUTH` to `none` for a provider that accepts unauthenticated requests. Lupka skips Keychain and omits the Authorization header in this mode. The default `keychain` mode reads the configured credential for each translation. The authentication mode is independent of the provider address.
+
+#### Local setup with direnv
+
+The committed `.envrc` can load non-secret provider and signing settings from a local `.env`. Install [direnv](https://direnv.net/) with `brew install direnv`, then add its hook to `~/.zshrc` for zsh or `~/.bashrc` for Bash:
+
+```bash
+eval "$(direnv hook zsh)" # zsh
+# eval "$(direnv hook bash)" # Bash
+```
+
+Restart the shell, create a local configuration, edit its values, and allow direnv to load it:
+
+```bash
+cp .env.example .env
+direnv allow
+```
+
+The example configures Gemini for English to Russian. Set `LUPKA_CODESIGN_IDENTITY` to the exact certificate name from `security find-identity -v -p codesigning` to preserve permissions across rebuilds; its default `-` selects ad-hoc signing. Never put an API key in `.env`.
+
+`make run` inherits these values directly from the current shell. `make open` builds the app, exports the supported runtime values to the GUI login session through `launchctl`, and opens Lupka through LaunchServices. Quit Lupka before running `make open`; after a reboot, enter the checkout and run it again to restore the GUI environment. `make app` and the isolated app smoke-test also inherit `LUPKA_CODESIGN_IDENTITY` through direnv.
 
 #### LM Studio without authentication
 
@@ -111,13 +135,25 @@ LUPKA_OPENAI_MODEL=gpt-4.1-mini \
 make run
 ```
 
-The language variables are optional and default to English and Russian. `LUPKA_OPENAI_REASONING_EFFORT` is optional; set it to `low` for reasoning-capable providers such as Gemini to reduce default thinking latency. The bootstrap logs hotkey-to-popup and translation request durations without logging the selected word, context, translation, provider URL, or API key. macOS may ask permission for Lupka or its launching terminal to read the Keychain item. Do not put the API key in an environment variable or a configuration file.
+The language variables are optional and default to English and Russian. `LUPKA_OPENAI_REASONING_EFFORT` is optional; set it to `low` for reasoning-capable providers such as Gemini to reduce default thinking latency. The bootstrap logs hotkey-to-popup and translation request durations without logging the selected word, context, translation, provider URL, or API key. Safe startup and timing diagnostics also use unified logging under the `io.lupka.app` subsystem. Do not put the API key in an environment variable or a configuration file.
+
+```bash
+log stream --style compact --predicate 'subsystem == "io.lupka.app"'
+```
+
+A normal lookup reads Keychain without allowing an interactive prompt. During provider setup, choose **Authorize Provider Key…** from Lupka's status item and select **Always Allow** to authorize future reads. If access is revoked later, the next lookup keeps the OCR result visible and offers **Authorize Translation**. Only these explicit actions can open an interactive Keychain prompt. Lupka reads the key again for every translation and does not cache it for the session.
 
 `make run` regenerates and relinks the ad-hoc-signed debug executable, changing its CDHash and invalidating Keychain's **Always Allow** choice. For repeated manual tests after `make build`, run `shells/macos/.build/debug/lupka` directly to keep the same signed binary.
 
 #### Finder launch
 
-The Finder-launchable app is tracked in [#33](https://github.com/leequixxx/lupka/issues/33). Once a bundle is available, set the same provider variables in the macOS login session before launching it. Quit any running instance of Lupka first.
+Quit any running instance of Lupka. With direnv, build and launch with the configured provider and signing identity:
+
+```bash
+make open
+```
+
+Without direnv, set the provider variables in the macOS login session before launching from Finder. For unauthenticated LM Studio:
 
 ```bash
 launchctl setenv LUPKA_OPENAI_AUTH none
@@ -125,7 +161,22 @@ launchctl setenv LUPKA_OPENAI_BASE_URL http://127.0.0.1:1234/v1
 launchctl setenv LUPKA_OPENAI_MODEL "your-loaded-model-id"
 ```
 
-For hosted translation, use `keychain`, `https://api.openai.com/v1`, and `gpt-4.1-mini` in those commands and create the Keychain item as described above. Open Lupka from Finder, grant Lupka Screen Recording access when prompted, then restart it and try a lookup. Login-session settings can be removed with `launchctl unsetenv` followed by the variable name.
+For hosted translation, use `keychain`, `https://api.openai.com/v1`, and `gpt-4.1-mini` in those commands and create the Keychain item as described above. Then build and open the app:
+
+```bash
+make app
+open target/macos/Lupka.app
+```
+
+For hosted setup, use the status item's **Authorize Provider Key…** action and choose **Always Allow**. Grant Lupka Screen Recording access when prompted, restart it, and try a lookup. Login-session settings can be removed with `launchctl unsetenv` followed by the variable name.
+
+`make app` uses an ad-hoc signature by default, whose CDHash changes when the binary changes. Screen Recording and Keychain **Always Allow** may therefore need approval again after rebuilding. To preserve permissions across ordinary rebuilds, keep bundle identifier `io.lupka.app` unchanged and select the same persistent signing identity each time:
+
+```bash
+LUPKA_CODESIGN_IDENTITY="Apple Development: Your Name (TEAM_ID)" make app
+```
+
+Changing the signing identity can require new consent. See [Local macOS app builds](RELEASING.md#local-macos-app-builds) for identity discovery and signature verification.
 
 Feedback, issues, and pull requests are welcome. For architectural changes, start with the [ADR template](docs/adr/0000-template.md) rather than quietly rewriting the world.
 

@@ -60,7 +60,7 @@ Keep the FFI boundary simple: flat data structures and strings, with no callback
 - Business logic has one implementation across platforms.
 - UI and system integration remain native.
 - The simple FFI boundary reduces exposure to uniffi and borrow checker footguns.
-- macOS requires Screen Recording permission, granted to the launching process. Accessibility permission is optional and only needed for window titles.
+- macOS requires Screen Recording permission. The standalone `io.lupka.app` bundle receives its own permission; running the executable from a terminal instead attributes capture to that terminal. Accessibility permission is optional and only needed for window titles.
 - Windows requires no screen capture permission.
 
 ## Alternatives considered

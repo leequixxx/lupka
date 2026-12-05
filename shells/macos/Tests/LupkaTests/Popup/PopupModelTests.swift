@@ -40,6 +40,88 @@ func popupShowsAllTranslationFieldsWhenTranslationArrives() {
 }
 
 @Test @MainActor
+func authorizationKeepsTheSelectionAndShowsTheTranslationAfterExplicitApproval() async {
+    let model = PopupModel(selection: makePopupSelection())
+    var authorizationCount = 0
+    model.showAuthorizationRequired {
+        authorizationCount += 1
+        return makePopupTranslation()
+    }
+
+    #expect(model.state == .authorizationRequired)
+    #expect(model.selection == makePopupSelection())
+    #expect(model.translation == nil)
+    #expect(authorizationCount == 0)
+
+    await model.authorizeTranslation()
+    await model.authorizeTranslation()
+
+    #expect(model.state == .translated)
+    #expect(model.translation == makePopupTranslation())
+    #expect(authorizationCount == 1)
+}
+
+@Test @MainActor
+func cancellingKeychainAuthorizationKeepsTheAuthorizeActionAvailable() async {
+    let model = PopupModel(selection: makePopupSelection())
+    model.showAuthorizationRequired {
+        throw KeychainAPIKeyError.authorizationRequired
+    }
+
+    await model.authorizeTranslation()
+
+    #expect(model.state == .authorizationRequired)
+    #expect(model.selection == makePopupSelection())
+}
+
+@Test @MainActor
+func keychainAuthorizationStateDoesNotAutomaticallyDismiss() async throws {
+    var dismissalCount = 0
+    let model = PopupModel(
+        selection: makePopupSelection(),
+        errorDismissalDelay: 0.005,
+        onDismiss: { _ in dismissalCount += 1 }
+    )
+    model.showAuthorizationRequired {
+        makePopupTranslation()
+    }
+
+    try await Task.sleep(nanoseconds: 20_000_000)
+
+    #expect(model.state == .authorizationRequired)
+    #expect(dismissalCount == 0)
+}
+
+@Test @MainActor
+func invalidationDuringAuthorizationPreventsLateErrorDismissal() async throws {
+    var authorizationStarted = false
+    var dismissalCount = 0
+    let model = PopupModel(
+        selection: makePopupSelection(),
+        errorDismissalDelay: 0.005,
+        onDismiss: { _ in dismissalCount += 1 }
+    )
+    model.showAuthorizationRequired {
+        authorizationStarted = true
+        try await Task.sleep(nanoseconds: 50_000_000)
+        throw StubPopupError.failed
+    }
+    let authorization = Task {
+        await model.authorizeTranslation()
+    }
+    for _ in 0..<100 where !authorizationStarted {
+        try await Task.sleep(nanoseconds: 1_000_000)
+    }
+    #expect(authorizationStarted)
+
+    model.invalidate()
+    await authorization.value
+    try await Task.sleep(nanoseconds: 20_000_000)
+
+    #expect(dismissalCount == 0)
+}
+
+@Test @MainActor
 func popupShowsExistingLemmaAsAlreadySavedImmediately() {
     let model = PopupModel(
         selection: makePopupSelection(),
@@ -94,7 +176,7 @@ func saveFailureShowsErrorAndDismissesAfterTheConfiguredDelay() async throws {
         selection: makePopupSelection(),
         saveHandler: { _, _ in throw StubPopupError.failed },
         errorDismissalDelay: 0.005,
-        onDismiss: { dismissalCount += 1 }
+        onDismiss: { _ in dismissalCount += 1 }
     )
     model.showTranslation(makePopupTranslation())
 
@@ -141,7 +223,7 @@ func manualDismissalCancelsAutomaticErrorDismissal() async throws {
     let model = PopupModel(
         selection: makePopupSelection(),
         errorDismissalDelay: 0.01,
-        onDismiss: { dismissalCount += 1 }
+        onDismiss: { _ in dismissalCount += 1 }
     )
     model.showError(StubPopupError.failed)
 

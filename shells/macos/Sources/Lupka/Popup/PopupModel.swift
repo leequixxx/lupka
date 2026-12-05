@@ -4,6 +4,7 @@ import LupkaCore
 
 enum PopupState: Equatable {
     case loading
+    case authorizationRequired
     case translated
     case saved
     case alreadySaved
@@ -26,6 +27,7 @@ enum PopupInteractionError: LocalizedError {
 @MainActor
 final class PopupModel: ObservableObject {
     typealias SaveHandler = (WordSelection, Translation) async throws -> PopupSaveOutcome
+    typealias AuthorizationHandler = () async throws -> Translation
 
     @Published private(set) var state: PopupState = .loading
     @Published private(set) var translation: Translation?
@@ -36,15 +38,17 @@ final class PopupModel: ObservableObject {
     private let saveHandler: SaveHandler?
     private let containsLemma: (String) -> Bool
     private let errorDismissalDelay: TimeInterval
-    private let onDismiss: () -> Void
+    private let onDismiss: (PopupModel) -> Void
+    private var authorizationHandler: AuthorizationHandler?
     private var errorDismissalTask: Task<Void, Never>?
+    private var isInvalidated = false
 
     init(
         selection: WordSelection? = nil,
         saveHandler: SaveHandler? = nil,
         containsLemma: @escaping (String) -> Bool = { _ in false },
         errorDismissalDelay: TimeInterval = 2.5,
-        onDismiss: @escaping () -> Void = {}
+        onDismiss: @escaping (PopupModel) -> Void = { _ in }
     ) {
         self.selection = selection
         self.saveHandler = saveHandler
@@ -54,15 +58,38 @@ final class PopupModel: ObservableObject {
     }
 
     func showTranslation(_ translation: Translation) {
-        guard state == .loading, selection != nil else {
+        guard !isInvalidated, state == .loading, selection != nil else {
             return
         }
         self.translation = translation
         state = containsLemma(translation.lemma) ? .alreadySaved : .translated
     }
 
+    func showAuthorizationRequired(using authorizationHandler: @escaping AuthorizationHandler) {
+        guard !isInvalidated else {
+            return
+        }
+        invalidateErrorDismissal()
+        self.authorizationHandler = authorizationHandler
+        state = .authorizationRequired
+    }
+
+    func authorizeTranslation() async {
+        guard !isInvalidated, state == .authorizationRequired, let authorizationHandler else {
+            return
+        }
+        state = .loading
+        do {
+            showTranslation(try await authorizationHandler())
+        } catch KeychainAPIKeyError.authorizationRequired {
+            showAuthorizationRequired(using: authorizationHandler)
+        } catch {
+            showError(error)
+        }
+    }
+
     func save() async {
-        guard state == .translated, !isSaving,
+        guard !isInvalidated, state == .translated, !isSaving,
               let selection, let translation else {
             return
         }
@@ -90,6 +117,9 @@ final class PopupModel: ObservableObject {
     }
 
     func showError(message: String) {
+        guard !isInvalidated else {
+            return
+        }
         invalidateErrorDismissal()
         state = .error(message)
         errorDismissalTask = Task { [weak self, errorDismissalDelay] in
@@ -106,11 +136,15 @@ final class PopupModel: ObservableObject {
     }
 
     func dismiss() {
+        guard !isInvalidated else {
+            return
+        }
         invalidate()
-        onDismiss()
+        onDismiss(self)
     }
 
     func invalidate() {
+        isInvalidated = true
         invalidateErrorDismissal()
     }
 
