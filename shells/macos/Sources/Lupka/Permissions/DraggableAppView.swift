@@ -66,7 +66,8 @@ final class DraggableAppView: NSView, NSDraggingSource {
         let item = NSDraggingItem(pasteboardWriter: pasteboardWriter(appURL: appURL))
         let icon = NSWorkspace.shared.icon(forFile: appURL.path)
         icon.size = CGSize(width: 40, height: 40)
-        item.setDraggingFrame(frame, contents: icon)
+        let draggingFrame = CGRect(x: frame.midX - 20, y: frame.midY - 20, width: 40, height: 40)
+        item.setDraggingFrame(draggingFrame, contents: icon)
         return item
     }
 }

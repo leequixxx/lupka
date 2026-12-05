@@ -13,7 +13,7 @@ func draggableAppPublishesInstalledAppFileURL() {
     )
     let writer = DraggableAppView.pasteboardWriter(appURL: appURL)
 
-    #expect(item.draggingFrame.size == CGSize(width: 320, height: 64))
+    #expect(item.draggingFrame == CGRect(x: 140, y: 12, width: 40, height: 40))
     #expect(writer.writableTypes(for: NSPasteboard(name: .drag)).contains(.fileURL))
     #expect((writer as? NSURL)?.isFileURL == true)
     #expect((writer as? NSURL)?.path == appURL.path)
