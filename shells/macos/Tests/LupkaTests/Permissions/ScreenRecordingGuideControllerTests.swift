@@ -4,7 +4,7 @@ import Testing
 @testable import Lupka
 
 @Test @MainActor
-func guideExplainsFirstLookupBeforeRequestOrSettings() {
+func guideOpensSettingsImmediatelyBeforePermissionRequest() {
     var requestCount = 0
     var settingsCount = 0
     let model = ScreenRecordingGuideModel(
@@ -34,7 +34,7 @@ func guideExplainsFirstLookupBeforeRequestOrSettings() {
 
     #expect(controller.isVisible)
     #expect(requestCount == 0)
-    #expect(settingsCount == 0)
+    #expect(settingsCount == 1)
 }
 
 @Test @MainActor
@@ -120,6 +120,33 @@ func revokedAccessBlocksResumeAndReturnsToSettings() {
     #expect(model.state == .required)
     #expect(resumeCount == 0)
     #expect(settingsCount == 1)
+}
+
+@Test @MainActor
+func dragHidesGuideUntilCancellationAndCompletedDropStaysHidden() {
+    let controller = ScreenRecordingGuideController(
+        model: ScreenRecordingGuideModel(
+            permission: ScreenCapturePermission(preflight: { false }, request: { false })
+        ),
+        appURL: URL(fileURLWithPath: "/Applications/Lupka.app"),
+        onResumeLookup: {},
+        onError: { Issue.record("Unexpected guide error: \($0)") },
+        settingsOpener: { _ in true },
+        activate: {},
+        terminate: {}
+    )
+    defer { controller.close() }
+    controller.show()
+
+    controller.hideForDrag()
+    #expect(controller.isVisible == false)
+
+    controller.dragDidEnd(completed: false)
+    #expect(controller.isVisible)
+
+    controller.hideForDrag()
+    controller.dragDidEnd(completed: true)
+    #expect(controller.isVisible == false)
 }
 
 @Test @MainActor

@@ -4,8 +4,8 @@ import AppKit
 final class ScreenRecordingGuidePanel: NSPanel {
     init(contentViewController: NSViewController) {
         super.init(
-            contentRect: NSRect(origin: .zero, size: NSSize(width: 380, height: 480)),
-            styleMask: [.titled, .closable, .nonactivatingPanel],
+            contentRect: NSRect(origin: .zero, size: NSSize(width: 540, height: 180)),
+            styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: true
         )
@@ -14,6 +14,9 @@ final class ScreenRecordingGuidePanel: NSPanel {
         isFloatingPanel = true
         becomesKeyOnlyIfNeeded = false
         level = .floating
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = true
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]

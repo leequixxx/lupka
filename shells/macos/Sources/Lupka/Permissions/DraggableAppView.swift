@@ -3,9 +3,17 @@ import AppKit
 @MainActor
 final class DraggableAppView: NSView, NSDraggingSource {
     private let appURL: URL
+    private let onDragStart: () -> Void
+    private let onDragEnd: (Bool) -> Void
 
-    init(appURL: URL) {
+    init(
+        appURL: URL,
+        onDragStart: @escaping () -> Void = {},
+        onDragEnd: @escaping (Bool) -> Void = { _ in }
+    ) {
         self.appURL = appURL
+        self.onDragStart = onDragStart
+        self.onDragEnd = onDragEnd
         super.init(frame: .zero)
         wantsLayer = true
         layer?.backgroundColor = NSColor.controlBackgroundColor.cgColor
@@ -49,6 +57,11 @@ final class DraggableAppView: NSView, NSDraggingSource {
         let item = Self.makeDraggingItem(appURL: appURL, frame: bounds)
         let session = beginDraggingSession(with: [item], event: event, source: self)
         session.draggingFormation = .none
+        onDragStart()
+    }
+
+    func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
+        onDragEnd(operation == .copy)
     }
 
     func draggingSession(

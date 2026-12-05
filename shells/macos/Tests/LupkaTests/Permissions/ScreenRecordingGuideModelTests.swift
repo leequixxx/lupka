@@ -63,8 +63,8 @@ func instructionsCoverToggleAddAndDragPaths() {
     #expect(older.paneTitle == "Screen Recording")
     #expect(current.paneTitle == "Screen & System Audio Recording")
     for instructions in [older, current] {
-        #expect(instructions.steps.contains("turn on Lupka"))
+        #expect(instructions.steps.contains("Turn on Lupka"))
         #expect(instructions.steps.contains("Add (+)"))
-        #expect(instructions.steps.contains("drag the app"))
+        #expect(instructions.steps.contains("Drag Lupka"))
     }
 }

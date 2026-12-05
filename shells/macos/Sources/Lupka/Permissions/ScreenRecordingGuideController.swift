@@ -59,9 +59,13 @@ final class ScreenRecordingGuideController: ScreenRecordingGuiding {
         makeWindowIfNeeded()
         model.recheckAccess()
         render()
-        window?.showBesidePrivacySettings(settingsFrame: settingsWindowLocator.windowFrame())
+        if model.state == .required {
+            openPrivacySettings()
+        } else {
+            window?.showBesidePrivacySettings(settingsFrame: settingsWindowLocator.windowFrame())
+            activate()
+        }
         startTrackingSettingsWindow()
-        activate()
     }
 
     func applicationDidBecomeActive() {
@@ -73,11 +77,9 @@ final class ScreenRecordingGuideController: ScreenRecordingGuiding {
     }
 
     func requestAccess() {
+        activate()
         model.requestAccess()
         render()
-        if model.state == .required {
-            openPrivacySettings()
-        }
     }
 
     func openPrivacySettings() {
@@ -113,6 +115,17 @@ final class ScreenRecordingGuideController: ScreenRecordingGuiding {
         }
     }
 
+    func hideForDrag() {
+        window?.orderOut(nil)
+    }
+
+    func dragDidEnd(completed: Bool) {
+        guard !completed else {
+            return
+        }
+        window?.showBesidePrivacySettings(settingsFrame: settingsWindowLocator.windowFrame())
+    }
+
     func close() {
         trackingTimer?.invalidate()
         trackingTimer = nil
@@ -145,10 +158,11 @@ final class ScreenRecordingGuideController: ScreenRecordingGuiding {
             appURL: appURL,
             actions: ScreenRecordingGuideViewController.Actions(
                 requestAccess: { [weak self] in self?.requestAccess() },
-                openSettings: { [weak self] in self?.openPrivacySettings() },
                 resumeLookup: { [weak self] in self?.resumeLookup() },
                 relaunch: { [weak self] in self?.relaunch() },
-                close: { [weak self] in self?.close() }
+                close: { [weak self] in self?.close() },
+                dragStarted: { [weak self] in self?.hideForDrag() },
+                dragEnded: { [weak self] completed in self?.dragDidEnd(completed: completed) }
             )
         )
         self.viewController = viewController
@@ -159,6 +173,8 @@ final class ScreenRecordingGuideController: ScreenRecordingGuiding {
         _ = viewController?.view
         if let viewController {
             viewController.render(model)
+            window?.setContentSize(viewController.view.fittingSize)
+            window?.attach(to: settingsWindowLocator.windowFrame())
         }
     }
 }
