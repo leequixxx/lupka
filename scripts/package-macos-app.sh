@@ -7,6 +7,14 @@ executable="$repo_root/shells/macos/.build/debug/lupka"
 core_library="$repo_root/target/debug/liblupka_core.dylib"
 identity="${LUPKA_CODESIGN_IDENTITY:--}"
 
+case "$app_dir" in
+    "$repo_root/target/macos/Lupka.app" | "$repo_root/target/macos/test/Lupka.app") ;;
+    *)
+        printf 'LUPKA_APP_DIR must select the app or test app inside target/macos.\n' >&2
+        exit 1
+        ;;
+esac
+
 if [[ ! -x "$executable" || ! -f "$core_library" ]]; then
     printf 'Build the Swift package and Rust core with make build before packaging.\n' >&2
     exit 1
