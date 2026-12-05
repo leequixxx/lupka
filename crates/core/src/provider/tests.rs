@@ -8,7 +8,7 @@ use super::{
 fn config(server: &MockServer) -> OpenAIProviderConfig {
     OpenAIProviderConfig {
         base_url: server.base_url.clone(),
-        api_key: "test-secret".to_owned(),
+        api_key: Some("test-secret".to_owned()),
         model: "test-model".to_owned(),
         reasoning_effort: Some("low".to_owned()),
     }
@@ -70,6 +70,22 @@ fn sends_the_prompt_contract_and_parses_the_mock_response() {
     assert_eq!(translation.translation, "меч");
     assert_eq!(translation.part_of_speech, "noun, masculine");
     assert_eq!(translation.note, "instrumental singular");
+}
+
+#[test]
+fn unauthenticated_requests_omit_authorization() {
+    let server = MockServer::start(MockResponse {
+        status: "200 OK",
+        body: completion(r#"{"translation":"меч"}"#),
+    });
+    let mut config = config(&server);
+    config.api_key = None;
+
+    let translation = translate_with_openai(config, request()).unwrap();
+    let recorded = server.finish();
+    let (headers, _) = recorded.split_once("\r\n\r\n").unwrap();
+    assert!(!headers.to_ascii_lowercase().contains("\r\nauthorization:"));
+    assert_eq!(translation.translation, "меч");
 }
 
 #[test]
@@ -138,7 +154,7 @@ fn missing_message_content_returns_an_error() {
 fn rejects_invalid_configuration_before_connecting() {
     let mut invalid_config = OpenAIProviderConfig {
         base_url: "https://user:test-secret@example.com/v1".to_owned(),
-        api_key: "test-secret".to_owned(),
+        api_key: Some("test-secret".to_owned()),
         model: "test-model".to_owned(),
         reasoning_effort: Some("low".to_owned()),
     };
@@ -149,7 +165,7 @@ fn rejects_invalid_configuration_before_connecting() {
 
     invalid_config = OpenAIProviderConfig {
         base_url: "https://example.com/v1".to_owned(),
-        api_key: " ".to_owned(),
+        api_key: Some(" ".to_owned()),
         model: "test-model".to_owned(),
         reasoning_effort: Some("low".to_owned()),
     };
@@ -160,7 +176,7 @@ fn rejects_invalid_configuration_before_connecting() {
 
     invalid_config = OpenAIProviderConfig {
         base_url: "https://example.com/v1".to_owned(),
-        api_key: "test-secret".to_owned(),
+        api_key: Some("test-secret".to_owned()),
         model: " ".to_owned(),
         reasoning_effort: None,
     };
@@ -171,7 +187,7 @@ fn rejects_invalid_configuration_before_connecting() {
 
     invalid_config = OpenAIProviderConfig {
         base_url: "https://example.com/v1".to_owned(),
-        api_key: "test-secret".to_owned(),
+        api_key: Some("test-secret".to_owned()),
         model: "test-model".to_owned(),
         reasoning_effort: Some(" ".to_owned()),
     };

@@ -15,7 +15,7 @@ mod tests;
 #[derive(uniffi::Record)]
 pub struct OpenAIProviderConfig {
     pub base_url: String,
-    pub api_key: String,
+    pub api_key: Option<String>,
     pub model: String,
     pub reasoning_effort: Option<String>,
 }
@@ -72,7 +72,11 @@ pub fn translate_with_openai(
 ) -> Result<Translation, TranslationError> {
     validate_request(&request)?;
     let url = chat_completions_url(&config.base_url)?;
-    if config.api_key.trim().is_empty() {
+    if config
+        .api_key
+        .as_deref()
+        .is_some_and(|key| key.trim().is_empty())
+    {
         return Err(TranslationError::InvalidConfiguration(
             "apiKey must not be empty".to_owned(),
         ));
@@ -121,21 +125,20 @@ pub fn translate_with_openai(
         ],
     };
 
-    let response = client
-        .post(url)
-        .bearer_auth(&config.api_key)
-        .json(&body)
-        .send()
-        .map_err(|error| {
-            let message = if error.is_timeout() {
-                "the request timed out"
-            } else if error.is_connect() {
-                "could not connect to the provider"
-            } else {
-                "the request could not be sent"
-            };
-            TranslationError::RequestFailed(message.to_owned())
-        })?;
+    let mut http_request = client.post(url);
+    if let Some(api_key) = &config.api_key {
+        http_request = http_request.bearer_auth(api_key);
+    }
+    let response = http_request.json(&body).send().map_err(|error| {
+        let message = if error.is_timeout() {
+            "the request timed out"
+        } else if error.is_connect() {
+            "could not connect to the provider"
+        } else {
+            "the request could not be sent"
+        };
+        TranslationError::RequestFailed(message.to_owned())
+    })?;
 
     if !response.status().is_success() {
         return Err(TranslationError::HttpStatus(response.status().as_u16()));

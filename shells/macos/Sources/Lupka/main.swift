@@ -14,6 +14,7 @@ if let baseURL = environment["LUPKA_OPENAI_BASE_URL"], let model = environment["
         baseURL: baseURL,
         model: model,
         reasoningEffort: environment["LUPKA_OPENAI_REASONING_EFFORT"],
+        authentication: .init(rawValue: environment["LUPKA_OPENAI_AUTH"] ?? "keychain"),
         apiKeyStore: KeychainAPIKeyStore(),
         onEvent: { event in
             switch event {

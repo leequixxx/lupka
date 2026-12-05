@@ -13,6 +13,8 @@ Lupka needs low-latency contextual translation without requiring a specific host
 
 Provide a universal OpenAI-compatible slot configured by `baseURL`, `apiKey`, and `model`. It covers OpenRouter, OpenAI, DeepSeek, Mistral, Groq, Gemini, and Ollama/LM Studio. Use a separate small adapter for Anthropic-native message formats. Ship provider presets in the config so the user only supplies a key.
 
+Authentication is explicit and independent of the endpoint address. The macOS bootstrap defaults to `LUPKA_OPENAI_AUTH=keychain` and reads the key for each translation. With `LUPKA_OPENAI_AUTH=none`, the shell skips Keychain and the adapter sends the request without an Authorization header. This supports unauthenticated providers on loopback or a trusted LAN.
+
 The Kimi (Moonshot) preset supports:
 
 - developer API `https://api.moonshot.ai/v1`, with a key from platform.kimi.ai;
