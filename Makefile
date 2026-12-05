@@ -1,4 +1,4 @@
-.PHONY: bindings build app test run fmt lint docs infra
+.PHONY: bindings build app open test run fmt lint docs infra
 
 bindings:
 	./scripts/generate-macos-bindings.sh
@@ -9,6 +9,9 @@ build: bindings
 
 app: build
 	./scripts/package-macos-app.sh
+
+open: app
+	./scripts/launch-macos-app.sh
 
 test: build
 	cargo test --workspace

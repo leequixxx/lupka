@@ -85,6 +85,26 @@ The Rust core also exposes CSV, JSON, and JSONL sinks through uniffi. All three 
 
 Translation requires both `LUPKA_OPENAI_BASE_URL` and `LUPKA_OPENAI_MODEL`. Set `LUPKA_OPENAI_AUTH` to `none` for a provider that accepts unauthenticated requests. Lupka skips Keychain and omits the Authorization header in this mode. The default `keychain` mode reads the configured credential for each translation. The authentication mode is independent of the provider address.
 
+#### Local setup with direnv
+
+The committed `.envrc` can load non-secret provider and signing settings from a local `.env`. Install [direnv](https://direnv.net/) with `brew install direnv`, then add its hook to `~/.zshrc` for zsh or `~/.bashrc` for Bash:
+
+```bash
+eval "$(direnv hook zsh)" # zsh
+# eval "$(direnv hook bash)" # Bash
+```
+
+Restart the shell, create a local configuration, edit its values, and allow direnv to load it:
+
+```bash
+cp .env.example .env
+direnv allow
+```
+
+The example configures Gemini for English to Russian. Set `LUPKA_CODESIGN_IDENTITY` to the exact certificate name from `security find-identity -v -p codesigning` to preserve permissions across rebuilds; its default `-` selects ad-hoc signing. Never put an API key in `.env`.
+
+`make run` inherits these values directly from the current shell. `make open` builds the app, exports the supported runtime values to the GUI login session through `launchctl`, and opens Lupka through LaunchServices. Quit Lupka before running `make open`; after a reboot, enter the checkout and run it again to restore the GUI environment. `make app` and the isolated app smoke-test also inherit `LUPKA_CODESIGN_IDENTITY` through direnv.
+
 #### LM Studio without authentication
 
 Install LM Studio and download and load a chat model that supports your languages. In the Developer tab, start the local server on port 1234 with API token authentication disabled. Run `curl -fsS http://127.0.0.1:1234/v1/models` and copy the loaded model's `id` into `LUPKA_OPENAI_MODEL`. See the [LM Studio OpenAI-compatible API guide](https://lmstudio.ai/docs/developer/openai-compat).
@@ -123,7 +143,13 @@ A normal lookup reads Keychain without allowing an interactive prompt. During pr
 
 #### Finder launch
 
-Quit any running instance of Lupka, then set the provider variables in the macOS login session before launching from Finder. For unauthenticated LM Studio:
+Quit any running instance of Lupka. With direnv, build and launch with the configured provider and signing identity:
+
+```bash
+make open
+```
+
+Without direnv, set the provider variables in the macOS login session before launching from Finder. For unauthenticated LM Studio:
 
 ```bash
 launchctl setenv LUPKA_OPENAI_AUTH none

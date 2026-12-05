@@ -40,6 +40,7 @@ Run commands from the repository root:
 - `make bindings` — build the Rust core and regenerate the committed macOS Swift bindings.
 - `make build` — build the Rust workspace and macOS Swift package.
 - `make app` — build and sign the standalone `target/macos/Lupka.app`; set `LUPKA_CODESIGN_IDENTITY` to select a stable signing identity.
+- `make open` — build the app, export the configured runtime environment through `launchctl`, and open it through LaunchServices.
 - `make test` — run Rust and Swift tests, then relocate and smoke-test the standalone macOS app.
 - `make lint` — check Rust formatting and run Clippy with warnings denied.
 - `make docs` — validate local Markdown links, ADR consistency, and issue-form YAML.

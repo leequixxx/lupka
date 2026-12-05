@@ -41,7 +41,7 @@ Git tags use a leading `v`, such as `v0.1.0`. The tag and project version must m
 
 Run `make app` to build the Rust core and Swift package, then create `target/macos/Lupka.app`. The packaging script copies `liblupka_core.dylib` into `Contents/Frameworks`, removes the checkout-specific runtime search path, signs the library and bundle, and verifies the result. The stable bundle identifier is `io.lupka.app`; this is a local development artifact, not a public release.
 
-The default signing identity is `-` (ad hoc). To use a persistent identity, list locally available code-signing certificates and select one:
+The default signing identity is `-` (ad hoc). To use a persistent identity, list locally available code-signing certificates and select one. The variable can be set directly or stored in the direnv-loaded local `.env`:
 
 ```bash
 security find-identity -v -p codesigning
