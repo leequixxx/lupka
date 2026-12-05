@@ -20,7 +20,6 @@ enum ScreenCaptureError: LocalizedError {
 
 struct ScreenCapturePermission {
     var preflight: () -> Bool = { CGPreflightScreenCaptureAccess() }
-    var request: () -> Bool = { CGRequestScreenCaptureAccess() }
 }
 
 @MainActor

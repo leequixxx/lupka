@@ -132,7 +132,7 @@ private func makeGuide(
 ) -> ScreenRecordingGuideController {
     ScreenRecordingGuideController(
         model: ScreenRecordingGuideModel(
-            permission: ScreenCapturePermission(preflight: isGranted, request: { false })
+            permission: ScreenCapturePermission(preflight: isGranted)
         ),
         appURL: appURL,
         onResumeLookup: onResumeLookup,

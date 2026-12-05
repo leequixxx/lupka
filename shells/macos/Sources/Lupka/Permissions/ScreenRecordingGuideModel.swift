@@ -35,7 +35,6 @@ final class ScreenRecordingGuideModel {
     let instructions: ScreenRecordingInstructions
     private let permission: ScreenCapturePermission
     private(set) var state: ScreenRecordingAccessState = .required
-    private(set) var hasRequestedAccess = false
 
     init(
         permission: ScreenCapturePermission,
@@ -45,23 +44,7 @@ final class ScreenRecordingGuideModel {
         self.instructions = instructions
     }
 
-    var statusText: String {
-        switch state {
-        case .required where hasRequestedAccess:
-            return "Screen Recording is still off. Turn on Lupka or drag it into the list, then return here."
-        case .required:
-            return "Nothing has been captured yet. Turn on Lupka or drag it into the list to continue."
-        case .granted:
-            return "Screen Recording is on. Resume the lookup, or relaunch Lupka if macOS asks you to quit and reopen."
-        }
-    }
-
     func recheckAccess() {
         state = permission.preflight() ? .granted : .required
-    }
-
-    func requestAccess() {
-        hasRequestedAccess = true
-        state = permission.request() ? .granted : .required
     }
 }
