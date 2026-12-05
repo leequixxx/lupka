@@ -14,7 +14,7 @@ final class ScreenRecordingGuideViewController: NSViewController {
     private let actions: Actions
     private let statusLabel = NSTextField(wrappingLabelWithString: "")
     private let instructionsLabel = NSTextField(wrappingLabelWithString: "")
-    private lazy var requestButton = makeButton("Request Screen Recording Access", action: #selector(requestAccess))
+    private lazy var requestButton = makeButton("Request Access", action: #selector(requestAccess))
     private lazy var settingsButton = makeButton("Open Privacy Settings", action: #selector(openSettings))
     private lazy var resumeButton = makeButton("Resume Lookup", action: #selector(resumeLookup))
     private lazy var relaunchButton = makeButton("Relaunch Lupka", action: #selector(relaunch))
