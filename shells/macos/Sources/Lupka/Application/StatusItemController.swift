@@ -34,7 +34,7 @@ final class StatusItemController: NSObject {
         let menu = NSMenu()
         if onScreenRecordingSetup != nil {
             let setupItem = NSMenuItem(
-                title: "Screen Recording Setup…",
+                title: "Lupka Setup…",
                 action: #selector(openScreenRecordingSetup),
                 keyEquivalent: ""
             )

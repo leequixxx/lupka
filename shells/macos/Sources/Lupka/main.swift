@@ -105,12 +105,20 @@ screenRecordingGuide = ScreenRecordingGuideController(
     },
     onError: presentError
 )
+let welcomeController = WelcomeWindowController(
+    onScreenRecordingSetup: {
+        screenRecordingGuide.show()
+    }
+)
+let onboardingStore = UserDefaultsOnboardingStore()
 let delegate = AppDelegate(
     coordinator: coordinator,
     onError: presentError,
     popup: popupController,
     providerKeyAuthorizer: providerKeyAuthorizer,
-    screenRecordingGuide: screenRecordingGuide
+    screenRecordingGuide: screenRecordingGuide,
+    welcome: welcomeController,
+    onboardingStore: onboardingStore
 )
 application.delegate = delegate
 application.run()

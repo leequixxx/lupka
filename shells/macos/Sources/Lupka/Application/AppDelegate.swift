@@ -11,6 +11,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let hotKey: CarbonHotKey
     private let onError: (Error) -> Void
     private let screenRecordingGuide: (any ScreenRecordingGuiding)?
+    private let welcome: (any WelcomePresenting)?
+    private let onboardingStore: (any OnboardingStoring)?
     private let statusItem: StatusItemController
 
     init(
@@ -18,14 +20,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         onError: @escaping (Error) -> Void,
         popup: (any PopupDismissing)? = nil,
         providerKeyAuthorizer: (() async throws -> Void)? = nil,
-        screenRecordingGuide: (any ScreenRecordingGuiding)? = nil
+        screenRecordingGuide: (any ScreenRecordingGuiding)? = nil,
+        welcome: (any WelcomePresenting)? = nil,
+        onboardingStore: (any OnboardingStoring)? = nil
     ) {
         self.coordinator = coordinator
         self.onError = onError
         self.popup = popup
         self.screenRecordingGuide = screenRecordingGuide
+        self.welcome = welcome
+        self.onboardingStore = onboardingStore
         let onScreenRecordingSetup: (() -> Void)?
-        if let screenRecordingGuide {
+        if let welcome {
+            onScreenRecordingSetup = { welcome.show() }
+        } else if let screenRecordingGuide {
             onScreenRecordingSetup = { screenRecordingGuide.show() }
         } else {
             onScreenRecordingSetup = nil
@@ -49,6 +57,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             writeDiagnostic("Lupka is running. Press \(HotKeyDefinition.default.displayName) to look up a word.")
         } catch {
             onError(error)
+        }
+        if let welcome, let onboardingStore, !onboardingStore.hasPresentedWelcome {
+            welcome.show()
+            onboardingStore.markWelcomePresented()
         }
     }
 
