@@ -2,6 +2,35 @@ import AppKit
 
 @MainActor
 final class WelcomeViewController: NSViewController {
+    struct Step: Equatable {
+        let title: String
+        let subtitle: String
+        let isEnabled: Bool
+    }
+
+    static let steps = [
+        Step(
+            title: "Set Up Screen Recording",
+            subtitle: "Allow Lupka to capture screen pixels for on-device OCR.",
+            isEnabled: true
+        ),
+        Step(
+            title: "Set Up Models",
+            subtitle: "Not available yet. Connect one or more LLMs.",
+            isEnabled: false
+        ),
+        Step(
+            title: "Set Up Translators",
+            subtitle: "Not available yet. Combine a name, source and target languages, OCR, and an LLM.",
+            isEnabled: false
+        ),
+        Step(
+            title: "Set Up Applications",
+            subtitle: "Not available yet. Match apps by title or bundle ID and configure translators, capture, word selection, and context.",
+            isEnabled: false
+        ),
+    ]
+
     private let onScreenRecordingSetup: () -> Void
 
     init(onScreenRecordingSetup: @escaping () -> Void) {
@@ -18,37 +47,27 @@ final class WelcomeViewController: NSViewController {
         let title = NSTextField(labelWithString: "Welcome to Lupka")
         title.font = .systemFont(ofSize: 28, weight: .bold)
         let subtitle = NSTextField(
-            wrappingLabelWithString: "Set up screen access to translate words under your pointer. Models and application-specific settings will be available later."
+            wrappingLabelWithString: "Set up screen access to translate words under your pointer. Models, translators, and application-specific settings will be available later."
         )
         subtitle.textColor = .secondaryLabelColor
         subtitle.preferredMaxLayoutWidth = 480
 
-        let screenRecording = makeStepButton(
-            number: 1,
-            title: "Set Up Screen Recording",
-            subtitle: "Allow Lupka to capture screen pixels for on-device OCR.",
-            isEnabled: true,
-            action: #selector(selectScreenRecording)
-        )
-        let models = makeStepButton(
-            number: 2,
-            title: "Set Up Models",
-            subtitle: "Not available yet.",
-            isEnabled: false
-        )
-        let applications = makeStepButton(
-            number: 3,
-            title: "Set Up Applications",
-            subtitle: "Not available yet.",
-            isEnabled: false
-        )
+        let stepButtons = Self.steps.enumerated().map { index, step in
+            makeStepButton(
+                number: index + 1,
+                title: step.title,
+                subtitle: step.subtitle,
+                isEnabled: step.isEnabled,
+                action: step.isEnabled ? #selector(selectScreenRecording) : #selector(noAction)
+            )
+        }
 
-        let stack = NSStackView(views: [title, subtitle, screenRecording, models, applications])
+        let stack = NSStackView(views: [title, subtitle] + stepButtons)
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 16
         stack.translatesAutoresizingMaskIntoConstraints = false
-        for button in [screenRecording, models, applications] {
+        for button in stepButtons {
             button.leadingAnchor.constraint(equalTo: stack.leadingAnchor).isActive = true
             button.trailingAnchor.constraint(equalTo: stack.trailingAnchor).isActive = true
         }
@@ -76,6 +95,9 @@ final class WelcomeViewController: NSViewController {
         let paragraphStyle = NSMutableParagraphStyle()
         paragraphStyle.alignment = .left
         paragraphStyle.lineSpacing = 5
+        paragraphStyle.headIndent = 14
+        paragraphStyle.firstLineHeadIndent = 14
+        paragraphStyle.tailIndent = -14
         let text = NSMutableAttributedString(
             string: "\(number). \(title)\n",
             attributes: [
@@ -99,7 +121,9 @@ final class WelcomeViewController: NSViewController {
         button.isEnabled = isEnabled
         button.alphaValue = isEnabled ? 1 : 0.55
         button.wantsLayer = true
-        button.layer?.backgroundColor = NSColor.controlBackgroundColor.cgColor
+        button.layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(0.06).cgColor
+        button.layer?.borderColor = NSColor.labelColor.withAlphaComponent(0.12).cgColor
+        button.layer?.borderWidth = 1
         button.layer?.cornerRadius = 10
         button.translatesAutoresizingMaskIntoConstraints = false
         button.heightAnchor.constraint(equalToConstant: 76).isActive = true

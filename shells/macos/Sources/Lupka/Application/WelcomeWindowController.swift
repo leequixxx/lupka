@@ -24,13 +24,15 @@ final class WelcomeWindowController: WelcomePresenting {
                 onScreenRecordingSetup: { [weak self] in self?.selectScreenRecording() }
             )
             let window = NSWindow(
-                contentRect: NSRect(origin: .zero, size: NSSize(width: 540, height: 440)),
+                contentRect: NSRect(origin: .zero, size: NSSize(width: 540, height: 560)),
                 styleMask: [.titled, .closable],
                 backing: .buffered,
                 defer: true
             )
             window.title = "Welcome to Lupka"
             window.contentViewController = viewController
+            _ = viewController.view
+            window.setContentSize(viewController.view.fittingSize)
             window.isReleasedWhenClosed = false
             self.window = window
         }
