@@ -2,7 +2,7 @@ import AppKit
 import LupkaCore
 
 let info = coreInfo()
-writeToConsole("\(info.name) \(info.version)")
+writeDiagnostic("\(info.name) \(info.version)")
 
 let application = NSApplication.shared
 application.setActivationPolicy(.accessory)
@@ -23,9 +23,9 @@ if let baseURL = environment["LUPKA_OPENAI_BASE_URL"], let model = environment["
         onEvent: { event in
             switch event {
             case .started:
-                writeToConsole("Translation request started (model: \(model)).")
+                writeDiagnostic("Translation request started (model: \(model)).")
             case .finished(let milliseconds):
-                writeToConsole("Translation response received in \(milliseconds) ms.")
+                writeDiagnostic("Translation response received in \(milliseconds) ms.")
             }
         }
     )
@@ -86,7 +86,7 @@ let coordinator = LookupCoordinator(
     },
     popup: popupController,
     onOCRPopupPresented: { milliseconds in
-        writeToConsole("OCR popup presented in \(milliseconds) ms.")
+        writeDiagnostic("OCR popup presented in \(milliseconds) ms.")
     }
 )
 let delegate = AppDelegate(

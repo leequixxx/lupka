@@ -5,6 +5,8 @@ final class StatusItemController: NSObject {
     private let providerKeyAuthorizer: (() async throws -> Void)?
     private let onError: (Error) -> Void
     private var statusItem: NSStatusItem?
+    private var authorizationItem: NSMenuItem?
+    private var isAuthorizing = false
 
     init(
         providerKeyAuthorizer: (() async throws -> Void)?,
@@ -35,6 +37,7 @@ final class StatusItemController: NSObject {
             )
             authorizationItem.target = self
             menu.addItem(authorizationItem)
+            self.authorizationItem = authorizationItem
             menu.addItem(.separator())
         }
         let quitItem = NSMenuItem(
@@ -48,10 +51,16 @@ final class StatusItemController: NSObject {
     }
 
     @objc private func authorizeProviderKey() {
-        guard let providerKeyAuthorizer else {
+        guard !isAuthorizing, let providerKeyAuthorizer else {
             return
         }
+        isAuthorizing = true
+        authorizationItem?.isEnabled = false
         Task {
+            defer {
+                isAuthorizing = false
+                authorizationItem?.isEnabled = true
+            }
             do {
                 try await providerKeyAuthorizer()
                 presentAuthorizationSuccess()

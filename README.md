@@ -135,7 +135,11 @@ LUPKA_OPENAI_MODEL=gpt-4.1-mini \
 make run
 ```
 
-The language variables are optional and default to English and Russian. `LUPKA_OPENAI_REASONING_EFFORT` is optional; set it to `low` for reasoning-capable providers such as Gemini to reduce default thinking latency. The bootstrap logs hotkey-to-popup and translation request durations without logging the selected word, context, translation, provider URL, or API key. Do not put the API key in an environment variable or a configuration file.
+The language variables are optional and default to English and Russian. `LUPKA_OPENAI_REASONING_EFFORT` is optional; set it to `low` for reasoning-capable providers such as Gemini to reduce default thinking latency. The bootstrap logs hotkey-to-popup and translation request durations without logging the selected word, context, translation, provider URL, or API key. Safe startup and timing diagnostics also use unified logging under the `io.lupka.app` subsystem. Do not put the API key in an environment variable or a configuration file.
+
+```bash
+log stream --style compact --predicate 'subsystem == "io.lupka.app"'
+```
 
 A normal lookup reads Keychain without allowing an interactive prompt. During provider setup, choose **Authorize Provider Key…** from Lupka's status item and select **Always Allow** to authorize future reads. If access is revoked later, the next lookup keeps the OCR result visible and offers **Authorize Translation**. Only these explicit actions can open an interactive Keychain prompt. Lupka reads the key again for every translation and does not cache it for the session.
 
