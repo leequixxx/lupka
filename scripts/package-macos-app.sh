@@ -2,7 +2,7 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-app_dir="$repo_root/target/macos/Lupka.app"
+app_dir="${LUPKA_APP_DIR:-$repo_root/target/macos/Lupka.app}"
 executable="$repo_root/shells/macos/.build/debug/lupka"
 core_library="$repo_root/target/debug/liblupka_core.dylib"
 identity="${LUPKA_CODESIGN_IDENTITY:--}"

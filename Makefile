@@ -10,10 +10,11 @@ build: bindings
 app: build
 	./scripts/package-macos-app.sh
 
-test: app
+test: build
 	cargo test --workspace
 	swift test --package-path shells/macos
-	./scripts/test-macos-app.sh
+	LUPKA_APP_DIR="$(CURDIR)/target/macos/test/Lupka.app" ./scripts/package-macos-app.sh
+	LUPKA_APP_DIR="$(CURDIR)/target/macos/test/Lupka.app" ./scripts/test-macos-app.sh
 
 run: bindings
 	swift run --package-path shells/macos lupka
