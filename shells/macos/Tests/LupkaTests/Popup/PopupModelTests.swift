@@ -80,7 +80,7 @@ func keychainAuthorizationStateDoesNotAutomaticallyDismiss() async throws {
     let model = PopupModel(
         selection: makePopupSelection(),
         errorDismissalDelay: 0.005,
-        onDismiss: { dismissalCount += 1 }
+        onDismiss: { _ in dismissalCount += 1 }
     )
     model.showAuthorizationRequired {
         makePopupTranslation()
@@ -89,6 +89,35 @@ func keychainAuthorizationStateDoesNotAutomaticallyDismiss() async throws {
     try await Task.sleep(nanoseconds: 20_000_000)
 
     #expect(model.state == .authorizationRequired)
+    #expect(dismissalCount == 0)
+}
+
+@Test @MainActor
+func invalidationDuringAuthorizationPreventsLateErrorDismissal() async throws {
+    var authorizationStarted = false
+    var dismissalCount = 0
+    let model = PopupModel(
+        selection: makePopupSelection(),
+        errorDismissalDelay: 0.005,
+        onDismiss: { _ in dismissalCount += 1 }
+    )
+    model.showAuthorizationRequired {
+        authorizationStarted = true
+        try await Task.sleep(nanoseconds: 50_000_000)
+        throw StubPopupError.failed
+    }
+    let authorization = Task {
+        await model.authorizeTranslation()
+    }
+    for _ in 0..<100 where !authorizationStarted {
+        try await Task.sleep(nanoseconds: 1_000_000)
+    }
+    #expect(authorizationStarted)
+
+    model.invalidate()
+    await authorization.value
+    try await Task.sleep(nanoseconds: 20_000_000)
+
     #expect(dismissalCount == 0)
 }
 
@@ -147,7 +176,7 @@ func saveFailureShowsErrorAndDismissesAfterTheConfiguredDelay() async throws {
         selection: makePopupSelection(),
         saveHandler: { _, _ in throw StubPopupError.failed },
         errorDismissalDelay: 0.005,
-        onDismiss: { dismissalCount += 1 }
+        onDismiss: { _ in dismissalCount += 1 }
     )
     model.showTranslation(makePopupTranslation())
 
@@ -194,7 +223,7 @@ func manualDismissalCancelsAutomaticErrorDismissal() async throws {
     let model = PopupModel(
         selection: makePopupSelection(),
         errorDismissalDelay: 0.01,
-        onDismiss: { dismissalCount += 1 }
+        onDismiss: { _ in dismissalCount += 1 }
     )
     model.showError(StubPopupError.failed)
 

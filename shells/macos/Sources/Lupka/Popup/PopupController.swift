@@ -94,7 +94,10 @@ final class PopupController: PopupPresenting {
             selection: selection,
             saveHandler: popupSaveHandler,
             containsLemma: containsLemma,
-            onDismiss: { [weak self] in
+            onDismiss: { [weak self] dismissedModel in
+                guard self?.model === dismissedModel else {
+                    return
+                }
                 self?.dismiss()
             }
         )
