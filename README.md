@@ -63,7 +63,7 @@ See [ADR-0002: Rust core and native shells](docs/adr/0002-rust-core-and-native-s
 
 ## Project status
 
-Early development. On macOS 14 or later, **Control–Option–Space** captures all available displays through ScreenCaptureKit, runs on-device Apple Vision OCR, and selects the word and source line under the pointer. The bootstrap uses `en-US` OCR languages until profile management is implemented. An optional OpenAI-compatible provider translates the selection using an API key stored in macOS Keychain. A non-activating popup shows the selection, translation, and interaction states. Saving writes a deduplicated Markdown backlog entry and a cropped PNG. There is no stable release or installation path. Expect the design and implementation to change.
+Early development. On macOS 14 or later, **Control–Option–Space** captures all available displays through ScreenCaptureKit, runs on-device Apple Vision OCR, and selects the word and source line under the pointer. The bootstrap uses `en-US` OCR languages until profile management is implemented. An optional OpenAI-compatible provider translates the selection with a macOS Keychain credential or in explicitly configured unauthenticated mode. A non-activating popup shows the selection, translation, and interaction states. Saving writes a deduplicated Markdown backlog entry and a cropped PNG. There is no stable release or installation path. Expect the design and implementation to change.
 
 ## Running the macOS bootstrap
 
@@ -79,25 +79,53 @@ The Rust core also exposes CSV, JSON, and JSONL sinks through uniffi. All three 
 
 ### Optional translation provider
 
-Translation remains disabled unless both `LUPKA_OPENAI_BASE_URL` and `LUPKA_OPENAI_MODEL` are set. Store the provider key as a generic Keychain password with service `io.lupka.openai` and account `default`; this command prompts for the key without putting it in shell arguments or history:
+Translation requires both `LUPKA_OPENAI_BASE_URL` and `LUPKA_OPENAI_MODEL`. Set `LUPKA_OPENAI_AUTH` to `none` for a provider that accepts unauthenticated requests. Lupka skips Keychain and omits the Authorization header in this mode. The default `keychain` mode reads the configured credential for each translation. The authentication mode is independent of the provider address.
+
+#### LM Studio without authentication
+
+Install LM Studio and download and load a chat model that supports your languages. In the Developer tab, start the local server on port 1234 with API token authentication disabled. Run `curl -fsS http://127.0.0.1:1234/v1/models` and copy the loaded model's `id` into `LUPKA_OPENAI_MODEL`. See the [LM Studio OpenAI-compatible API guide](https://lmstudio.ai/docs/developer/openai-compat).
+
+```bash
+LUPKA_OPENAI_AUTH=none \
+LUPKA_OPENAI_BASE_URL=http://127.0.0.1:1234/v1 \
+LUPKA_OPENAI_MODEL="your-loaded-model-id" \
+make run
+```
+
+For a server on another computer, use its reachable address, such as `http://192.168.1.10:1234/v1`. The server receives the selected word and its context. Use an unauthenticated LAN server on a trusted network.
+
+#### Hosted provider with Keychain
+
+Store your OpenAI API key as a generic Keychain password with service `io.lupka.openai` and account `default`. The following command prompts for the key without putting it in shell arguments or history.
 
 ```bash
 security add-generic-password -a default -s io.lupka.openai -U -w
 ```
 
-Then run the bootstrap with the non-secret provider settings:
+Run the bootstrap with the provider's base URL and a Chat Completions model available to your API key. This example uses [GPT-4.1 mini](https://developers.openai.com/api/docs/models/gpt-4.1-mini).
 
 ```bash
-LUPKA_OPENAI_BASE_URL="https://api.openai.com/v1" \
-LUPKA_OPENAI_MODEL="your-model-id" \
-LUPKA_SOURCE_LANGUAGE="English" \
-LUPKA_TARGET_LANGUAGE="Russian" \
+LUPKA_OPENAI_AUTH=keychain \
+LUPKA_OPENAI_BASE_URL=https://api.openai.com/v1 \
+LUPKA_OPENAI_MODEL=gpt-4.1-mini \
 make run
 ```
 
 The language variables are optional and default to English and Russian. `LUPKA_OPENAI_REASONING_EFFORT` is optional; set it to `low` for reasoning-capable providers such as Gemini to reduce default thinking latency. The bootstrap logs hotkey-to-popup and translation request durations without logging the selected word, context, translation, provider URL, or API key. macOS may ask permission for Lupka or its launching terminal to read the Keychain item. Do not put the API key in an environment variable or a configuration file.
 
 `make run` regenerates and relinks the ad-hoc-signed debug executable, changing its CDHash and invalidating Keychain's **Always Allow** choice. For repeated manual tests after `make build`, run `shells/macos/.build/debug/lupka` directly to keep the same signed binary.
+
+#### Finder launch
+
+The Finder-launchable app is tracked in [#33](https://github.com/leequixxx/lupka/issues/33). Once a bundle is available, set the same provider variables in the macOS login session before launching it. Quit any running instance of Lupka first.
+
+```bash
+launchctl setenv LUPKA_OPENAI_AUTH none
+launchctl setenv LUPKA_OPENAI_BASE_URL http://127.0.0.1:1234/v1
+launchctl setenv LUPKA_OPENAI_MODEL "your-loaded-model-id"
+```
+
+For hosted translation, use `keychain`, `https://api.openai.com/v1`, and `gpt-4.1-mini` in those commands and create the Keychain item as described above. Open Lupka from Finder, grant Lupka Screen Recording access when prompted, then restart it and try a lookup. Login-session settings can be removed with `launchctl unsetenv` followed by the variable name.
 
 Feedback, issues, and pull requests are welcome. For architectural changes, start with the [ADR template](docs/adr/0000-template.md) rather than quietly rewriting the world.
 

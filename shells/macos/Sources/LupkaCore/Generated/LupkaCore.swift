@@ -799,13 +799,13 @@ public func FfiConverterTypeLookupEntry_lift(_ buf: RustBuffer) throws -> Lookup
 
 public struct OpenAiProviderConfig: Equatable, Hashable {
     public let baseUrl: String
-    public let apiKey: String
+    public let apiKey: String?
     public let model: String
     public let reasoningEffort: String?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(baseUrl: String, apiKey: String, model: String, reasoningEffort: String?) {
+    public init(baseUrl: String, apiKey: String?, model: String, reasoningEffort: String?) {
         self.baseUrl = baseUrl
         self.apiKey = apiKey
         self.model = model
@@ -829,7 +829,7 @@ public struct FfiConverterTypeOpenAIProviderConfig: FfiConverterRustBuffer {
         return
             try OpenAiProviderConfig(
                 baseUrl: FfiConverterString.read(from: &buf), 
-                apiKey: FfiConverterString.read(from: &buf), 
+                apiKey: FfiConverterOptionString.read(from: &buf), 
                 model: FfiConverterString.read(from: &buf), 
                 reasoningEffort: FfiConverterOptionString.read(from: &buf)
         )
@@ -837,7 +837,7 @@ public struct FfiConverterTypeOpenAIProviderConfig: FfiConverterRustBuffer {
 
     public static func write(_ value: OpenAiProviderConfig, into buf: inout [UInt8]) {
         FfiConverterString.write(value.baseUrl, into: &buf)
-        FfiConverterString.write(value.apiKey, into: &buf)
+        FfiConverterOptionString.write(value.apiKey, into: &buf)
         FfiConverterString.write(value.model, into: &buf)
         FfiConverterOptionString.write(value.reasoningEffort, into: &buf)
     }

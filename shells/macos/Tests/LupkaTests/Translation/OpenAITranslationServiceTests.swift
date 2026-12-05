@@ -5,23 +5,20 @@ import Testing
 @testable import Lupka
 
 private struct StubAPIKeyStore: APIKeyReading {
-    let key: String
+    let key: String?
     let onRead: @Sendable () -> Void
 
-    init(key: String, onRead: @escaping @Sendable () -> Void = {}) {
+    init(key: String?, onRead: @escaping @Sendable () -> Void = {}) {
         self.key = key
         self.onRead = onRead
     }
 
     func readAPIKey() throws -> String {
         onRead()
+        guard let key else {
+            throw KeychainAPIKeyError.notFound
+        }
         return key
-    }
-}
-
-private struct MissingAPIKeyStore: APIKeyReading {
-    func readAPIKey() throws -> String {
-        throw KeychainAPIKeyError.notFound
     }
 }
 
@@ -112,7 +109,7 @@ func translationServiceDoesNotCallRustWhenTheKeyIsUnavailable() async {
     let service = OpenAITranslationService(
         baseURL: "https://provider.example/v1",
         model: "test-model",
-        apiKeyStore: MissingAPIKeyStore()
+        apiKeyStore: StubAPIKeyStore(key: nil)
     ) { config, request in
         recorder.record(config: config, request: request)
         return Translation(lemma: "", translation: "", partOfSpeech: "", note: "")
@@ -127,6 +124,61 @@ func translationServiceDoesNotCallRustWhenTheKeyIsUnavailable() async {
     #expect(translation == nil)
     #expect(recorder.config == nil)
     #expect(events == [.started])
+}
+
+@Test(
+    arguments: ["http://127.0.0.1:1234/v1", "http://192.168.1.10:1234/v1"],
+    [nil, "hosted-test-key"] as [String?]
+)
+@MainActor
+func unauthenticatedTranslationSkipsKeychain(baseURL: String, storedKey: String?) async throws {
+    let keyReads = KeychainThreadRecorder()
+    let recorder = CoreTranslationRecorder()
+    let expected = Translation(lemma: "word", translation: "слово", partOfSpeech: "noun", note: "")
+    let service = OpenAITranslationService(
+        baseURL: baseURL,
+        model: "test-model",
+        authentication: .unauthenticated,
+        apiKeyStore: StubAPIKeyStore(key: storedKey, onRead: keyReads.record),
+        coreTranslate: { config, request in
+            recorder.record(config: config, request: request)
+            return expected
+        }
+    )
+
+    let translation = try await service.translate(
+        TranslationRequest(word: "word", context: "context", source: "English", target: "Russian")
+    )
+
+    #expect(translation == expected)
+    #expect(keyReads.values.isEmpty)
+    #expect(recorder.config?.baseUrl == baseURL)
+    #expect(recorder.config?.apiKey == nil)
+}
+
+@Test @MainActor
+func invalidAuthenticationSkipsKeychainAndTranslation() async {
+    let keyReads = KeychainThreadRecorder()
+    let recorder = CoreTranslationRecorder()
+    let service = OpenAITranslationService(
+        baseURL: "https://provider.example/v1",
+        model: "test-model",
+        authentication: .init(rawValue: "invalid"),
+        apiKeyStore: StubAPIKeyStore(key: "hosted-test-key", onRead: keyReads.record),
+        coreTranslate: { config, request in
+            recorder.record(config: config, request: request)
+            return Translation(lemma: "", translation: "", partOfSpeech: "", note: "")
+        }
+    )
+
+    await #expect(throws: TranslationError.InvalidConfiguration("LUPKA_OPENAI_AUTH must be keychain or none")) {
+        try await service.translate(
+            TranslationRequest(word: "word", context: "context", source: "English", target: "Russian")
+        )
+    }
+
+    #expect(keyReads.values.isEmpty)
+    #expect(recorder.config == nil)
 }
 
 @Test @MainActor
