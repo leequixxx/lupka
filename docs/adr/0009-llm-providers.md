@@ -15,6 +15,8 @@ Provide a universal OpenAI-compatible slot configured by `baseURL`, `apiKey`, an
 
 Authentication is explicit and independent of the endpoint address. The macOS bootstrap defaults to `LUPKA_OPENAI_AUTH=keychain` and reads the key for each translation. With `LUPKA_OPENAI_AUTH=none`, the shell skips Keychain and the adapter sends the request without an Authorization header. This supports unauthenticated providers on loopback or a trusted LAN.
 
+Routine Keychain reads disallow interactive authentication. The provider setup menu offers an explicit **Authorize Provider Key** action. If a lookup requires renewed consent, the popup retains the OCR result and offers **Authorize Translation**; only that action retries with interactive authentication enabled. Every translation and authorization retry reads Keychain again without a session-level credential cache.
+
 The Kimi (Moonshot) preset supports:
 
 - developer API `https://api.moonshot.ai/v1`, with a key from platform.kimi.ai;

@@ -11,7 +11,7 @@ Use English for all repository content and collaboration, including documentatio
 ## Repository state
 
 - The Rust workspace and macOS Swift package implement hotkey capture, on-device OCR, hover word/context selection, an OpenAI-compatible translation path backed by macOS Keychain, a non-activating popup, and Markdown backlog saving with image crops and deduplication. The core provides Markdown, CSV, JSON, and JSONL sinks; the macOS bootstrap currently writes Markdown.
-- Canonical build, test, lint, and run commands are documented below. There is no stable release or installation path yet.
+- Canonical build, test, lint, and run commands are documented below. Local macOS app packaging is available; there is no stable public release yet.
 - Keep `README.md` and other documentation honest about what exists. Do not describe designed behavior as implemented behavior.
 
 Key files:
@@ -39,6 +39,7 @@ Run commands from the repository root:
 
 - `make bindings` — build the Rust core and regenerate the committed macOS Swift bindings.
 - `make build` — build the Rust workspace and macOS Swift package.
+- `make app` — build and sign the standalone `target/macos/Lupka.app`; set `LUPKA_CODESIGN_IDENTITY` to select a stable signing identity.
 - `make test` — run Rust tests and the macOS Swift FFI test.
 - `make lint` — check Rust formatting and run Clippy with warnings denied.
 - `make docs` — validate local Markdown links, ADR consistency, and issue-form YAML.

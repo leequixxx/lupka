@@ -37,6 +37,20 @@ Git tags use a leading `v`, such as `v0.1.0`. The tag and project version must m
 - Build a **draft GitHub Release**, inspect its artifacts, and publish manually.
 - Close the release issue only after publication.
 
+## Local macOS app builds
+
+Run `make app` to build the Rust core and Swift package, then create `target/macos/Lupka.app`. The packaging script copies `liblupka_core.dylib` into `Contents/Frameworks`, removes the checkout-specific runtime search path, signs the library and bundle, and verifies the result. The stable bundle identifier is `io.lupka.app`; this is a local development artifact, not a public release.
+
+The default signing identity is `-` (ad hoc). To use a persistent identity, list locally available code-signing certificates and select one:
+
+```bash
+security find-identity -v -p codesigning
+LUPKA_CODESIGN_IDENTITY="Apple Development: Your Name (TEAM_ID)" make app
+codesign --verify --deep --strict --verbose=2 target/macos/Lupka.app
+```
+
+Use the same identity and bundle identifier for every rebuild when testing persistent permissions. A stable certificate-backed signature lets Screen Recording and a Keychain item's **Always Allow** access survive ordinary binary updates. Ad-hoc signatures use the binary's CDHash, which changes after relinking, so renewed consent may be required. Changing certificates can also invalidate existing consent. Public Developer ID distribution and notarization remain release work, not part of the local build.
+
 ## 1. Create the release issue
 
 Use the **Release** issue form. For example:
