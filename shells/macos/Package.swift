@@ -6,7 +6,9 @@ import PackageDescription
 let packageDirectory = URL(fileURLWithPath: #filePath)
     .deletingLastPathComponent()
     .path
-let rustTargetDirectory = "\(packageDirectory)/../../target/debug"
+let rustTargetDirectory = URL(fileURLWithPath: "\(packageDirectory)/../../target/debug")
+    .standardizedFileURL
+    .path
 
 let package = Package(
     name: "Lupka",
@@ -36,6 +38,7 @@ let package = Package(
             linkerSettings: [
                 .linkedLibrary("lupka_core"),
                 .unsafeFlags(["-L", rustTargetDirectory]),
+                .unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"]),
                 .unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", rustTargetDirectory]),
             ]
         ),
