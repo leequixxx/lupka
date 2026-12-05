@@ -1,11 +1,10 @@
 name: Bug report
 description: Report reproducible incorrect behavior or broken documentation
-title: "[Bug]: "
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to report this. Do not use public issues for suspected security vulnerabilities; use the private security advisory link instead.
+        Use a short title describing the observed problem. Report suspected security vulnerabilities through the private security advisory link.
   - type: textarea
     id: problem
     attributes:

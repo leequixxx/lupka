@@ -1,7 +1,10 @@
 name: Feature or design proposal
 description: Propose a product, architecture, or documentation improvement
-title: "[Proposal]: "
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Give the issue a short title starting with a verb, such as “Select a custom image crop for backlog cards”.
   - type: textarea
     id: problem
     attributes:
@@ -19,10 +22,15 @@ body:
   - type: textarea
     id: scope
     attributes:
-      label: Scope and out of scope
-      description: Define what belongs to this issue and what must be handled separately.
+      label: Scope
+      description: Describe the work for one pull request. For a tracking issue, list the child issues or deliverables.
     validations:
       required: true
+  - type: textarea
+    id: out_of_scope
+    attributes:
+      label: Out of scope
+      description: List exclusions or link separate issues when a boundary needs clarification.
   - type: textarea
     id: acceptance
     attributes:
@@ -42,12 +50,14 @@ body:
     id: adr
     attributes:
       label: Related ADR
-      description: Link to an existing decision that would be clarified or superseded, if any.
+      description: Link relevant decisions, identify the new ADR needed, or explain why the existing workflow covers the change.
       placeholder: "docs/adr/0004-hit-testing-and-context.md"
+    validations:
+      required: true
   - type: textarea
     id: validation
     attributes:
-      label: How could we validate the result?
+      label: Validation
       description: Suggest observable behavior, test cases, or documentation checks.
     validations:
       required: true
@@ -56,5 +66,5 @@ body:
     attributes:
       label: Proposal check
       options:
-        - label: I searched existing issues and relevant ADRs for duplicate proposals.
+        - label: I searched existing issues and pull requests and reviewed the relevant ADRs.
           required: true
