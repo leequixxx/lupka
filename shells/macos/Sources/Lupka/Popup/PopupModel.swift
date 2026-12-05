@@ -4,6 +4,7 @@ import LupkaCore
 
 enum PopupState: Equatable {
     case loading
+    case authorizationRequired
     case translated
     case saved
     case alreadySaved
@@ -26,6 +27,7 @@ enum PopupInteractionError: LocalizedError {
 @MainActor
 final class PopupModel: ObservableObject {
     typealias SaveHandler = (WordSelection, Translation) async throws -> PopupSaveOutcome
+    typealias AuthorizationHandler = () async throws -> Translation
 
     @Published private(set) var state: PopupState = .loading
     @Published private(set) var translation: Translation?
@@ -37,6 +39,7 @@ final class PopupModel: ObservableObject {
     private let containsLemma: (String) -> Bool
     private let errorDismissalDelay: TimeInterval
     private let onDismiss: () -> Void
+    private var authorizationHandler: AuthorizationHandler?
     private var errorDismissalTask: Task<Void, Never>?
 
     init(
@@ -59,6 +62,26 @@ final class PopupModel: ObservableObject {
         }
         self.translation = translation
         state = containsLemma(translation.lemma) ? .alreadySaved : .translated
+    }
+
+    func showAuthorizationRequired(using authorizationHandler: @escaping AuthorizationHandler) {
+        invalidateErrorDismissal()
+        self.authorizationHandler = authorizationHandler
+        state = .authorizationRequired
+    }
+
+    func authorizeTranslation() async {
+        guard state == .authorizationRequired, let authorizationHandler else {
+            return
+        }
+        state = .loading
+        do {
+            showTranslation(try await authorizationHandler())
+        } catch KeychainAPIKeyError.authorizationRequired {
+            state = .authorizationRequired
+        } catch {
+            showError(error)
+        }
     }
 
     func save() async {

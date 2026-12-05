@@ -40,6 +40,40 @@ func popupShowsAllTranslationFieldsWhenTranslationArrives() {
 }
 
 @Test @MainActor
+func authorizationKeepsTheSelectionAndShowsTheTranslationAfterExplicitApproval() async {
+    let model = PopupModel(selection: makePopupSelection())
+    var authorizationCount = 0
+    model.showAuthorizationRequired {
+        authorizationCount += 1
+        return makePopupTranslation()
+    }
+
+    #expect(model.state == .authorizationRequired)
+    #expect(model.selection == makePopupSelection())
+    #expect(model.translation == nil)
+    #expect(authorizationCount == 0)
+
+    await model.authorizeTranslation()
+
+    #expect(model.state == .translated)
+    #expect(model.translation == makePopupTranslation())
+    #expect(authorizationCount == 1)
+}
+
+@Test @MainActor
+func cancellingKeychainAuthorizationKeepsTheAuthorizeActionAvailable() async {
+    let model = PopupModel(selection: makePopupSelection())
+    model.showAuthorizationRequired {
+        throw KeychainAPIKeyError.authorizationRequired
+    }
+
+    await model.authorizeTranslation()
+
+    #expect(model.state == .authorizationRequired)
+    #expect(model.selection == makePopupSelection())
+}
+
+@Test @MainActor
 func popupShowsExistingLemmaAsAlreadySavedImmediately() {
     let model = PopupModel(
         selection: makePopupSelection(),

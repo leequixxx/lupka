@@ -49,6 +49,13 @@ final class PopupController: PopupPresenting {
         model?.showTranslation(translation)
     }
 
+    func showAuthorizationRequired(using authorizationHandler: @escaping PopupModel.AuthorizationHandler) {
+        guard isVisible else {
+            return
+        }
+        model?.showAuthorizationRequired(using: authorizationHandler)
+    }
+
     func showError(_ error: Error) {
         if let model, isVisible {
             model.showError(error)

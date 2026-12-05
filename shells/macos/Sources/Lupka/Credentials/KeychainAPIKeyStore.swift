@@ -1,14 +1,22 @@
 import Foundation
+import LocalAuthentication
 import Security
 
 protocol APIKeyReading: Sendable {
-    func readAPIKey() throws -> String
+    func readAPIKey(allowingInteraction: Bool) throws -> String
+}
+
+extension APIKeyReading {
+    func readAPIKey() throws -> String {
+        try readAPIKey(allowingInteraction: false)
+    }
 }
 
 enum KeychainAPIKeyError: LocalizedError, Equatable {
     case emptyKey
     case invalidData
     case notFound
+    case authorizationRequired
     case unexpectedStatus(OSStatus)
 
     var errorDescription: String? {
@@ -19,6 +27,8 @@ enum KeychainAPIKeyError: LocalizedError, Equatable {
             "The API key stored in Keychain is not valid UTF-8 text."
         case .notFound:
             "No API key is stored in Keychain for the OpenAI-compatible provider."
+        case .authorizationRequired:
+            "Lupka needs your permission to read the provider key from Keychain."
         case let .unexpectedStatus(status):
             "Keychain could not access the API key (status \(status))."
         }
@@ -34,14 +44,20 @@ struct KeychainAPIKeyStore: APIKeyReading {
         self.account = account
     }
 
-    func readAPIKey() throws -> String {
+    func readAPIKey(allowingInteraction: Bool) throws -> String {
         var query = baseQuery
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
+        let authenticationContext = LAContext()
+        authenticationContext.interactionNotAllowed = !allowingInteraction
+        query[kSecUseAuthenticationContext as String] = authenticationContext
         var item: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &item)
         guard status != errSecItemNotFound else {
             throw KeychainAPIKeyError.notFound
+        }
+        guard status != errSecInteractionNotAllowed, status != errSecUserCanceled else {
+            throw KeychainAPIKeyError.authorizationRequired
         }
         guard status == errSecSuccess else {
             throw KeychainAPIKeyError.unexpectedStatus(status)

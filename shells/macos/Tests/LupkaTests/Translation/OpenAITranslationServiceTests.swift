@@ -7,14 +7,21 @@ import Testing
 private struct StubAPIKeyStore: APIKeyReading {
     let key: String?
     let onRead: @Sendable () -> Void
+    let onInteraction: @Sendable (Bool) -> Void
 
-    init(key: String?, onRead: @escaping @Sendable () -> Void = {}) {
+    init(
+        key: String?,
+        onRead: @escaping @Sendable () -> Void = {},
+        onInteraction: @escaping @Sendable (Bool) -> Void = { _ in }
+    ) {
         self.key = key
         self.onRead = onRead
+        self.onInteraction = onInteraction
     }
 
-    func readAPIKey() throws -> String {
+    func readAPIKey(allowingInteraction: Bool) throws -> String {
         onRead()
+        onInteraction(allowingInteraction)
         guard let key else {
             throw KeychainAPIKeyError.notFound
         }
@@ -33,6 +40,21 @@ private final class KeychainThreadRecorder: @unchecked Sendable {
     func record() {
         lock.withLock {
             recordedValues.append(Thread.isMainThread)
+        }
+    }
+}
+
+private final class KeychainInteractionRecorder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var recordedValues: [Bool] = []
+
+    var values: [Bool] {
+        lock.withLock { recordedValues }
+    }
+
+    func record(_ allowingInteraction: Bool) {
+        lock.withLock {
+            recordedValues.append(allowingInteraction)
         }
     }
 }
@@ -100,6 +122,28 @@ func translationServiceReadsTheKeyAndPassesTheCompleteRequestToRust() async thro
     #expect(recorder.config?.model == "test-model")
     #expect(recorder.config?.reasoningEffort == "low")
     #expect(recorder.request == request)
+}
+
+@Test @MainActor
+func keychainInteractionIsDeniedForLookupAndAllowedOnlyForExplicitAuthorization() async throws {
+    let interactionRecorder = KeychainInteractionRecorder()
+    let service = OpenAITranslationService(
+        baseURL: "https://provider.example/v1",
+        model: "test-model",
+        apiKeyStore: StubAPIKeyStore(
+            key: "keychain-test-key",
+            onInteraction: interactionRecorder.record
+        ),
+        coreTranslate: { _, _ in
+            Translation(lemma: "word", translation: "слово", partOfSpeech: "noun", note: "")
+        }
+    )
+    let request = TranslationRequest(word: "word", context: "context", source: "English", target: "Russian")
+
+    _ = try await service.translate(request)
+    _ = try await service.translate(request, allowingKeychainInteraction: true)
+
+    #expect(interactionRecorder.values == [false, true])
 }
 
 @Test @MainActor

@@ -49,14 +49,19 @@ private enum StubTranslationError: LocalizedError {
 private final class StubTranslator: Translating {
     private var results: [Result<Translation, Error>]
     private(set) var requests: [TranslationRequest] = []
+    private(set) var keychainInteraction: [Bool] = []
 
     init(results: [Result<Translation, Error>]) {
         precondition(!results.isEmpty)
         self.results = results
     }
 
-    func translate(_ request: TranslationRequest) async throws -> Translation {
+    func translate(
+        _ request: TranslationRequest,
+        allowingKeychainInteraction: Bool
+    ) async throws -> Translation {
         requests.append(request)
+        keychainInteraction.append(allowingKeychainInteraction)
         let result = results.count > 1 ? results.removeFirst() : results[0]
         return try result.get()
     }
@@ -157,6 +162,40 @@ func missingTranslationProviderReportsAnErrorAfterShowingTheSelection() async th
 
     #expect(selections.map(\.target) == [words[1]])
     #expect(errors == [OCRLookupError.translationUnavailable.localizedDescription])
+}
+
+@Test @MainActor
+func renewedKeychainConsentKeepsOCRResultAndWaitsForExplicitAuthorization() async throws {
+    let words = makeOCRWords()
+    let expected = makeOCRTranslation()
+    let translator = StubTranslator(results: [
+        .failure(KeychainAPIKeyError.authorizationRequired),
+        .success(expected),
+    ])
+    var selections: [WordSelection] = []
+    var authorizationHandler: OCRLookupFlow.AuthorizationHandler?
+    let flow = OCRLookupFlow(
+        recognitionLanguages: ["en-US"],
+        translator: translator,
+        recognizer: StubTextRecognizer(results: [.success(words)]),
+        onAuthorizationRequired: { authorizationHandler = $0 },
+        onResult: { selection, _ in selections.append(selection) }
+    )
+    let coordinator = try makeOCRCoordinator(
+        flow: flow,
+        onError: { Issue.record("Unexpected lookup error: \($0)") }
+    )
+
+    await coordinator.handleHotKey()
+
+    #expect(selections.map(\.target) == [words[1]])
+    #expect(translator.keychainInteraction == [false])
+    #expect(authorizationHandler != nil)
+
+    let translation = try await authorizationHandler?()
+
+    #expect(translation == expected)
+    #expect(translator.keychainInteraction == [false, true])
 }
 
 @Test @MainActor
