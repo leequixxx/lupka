@@ -112,9 +112,6 @@ final class WelcomeViewController: NSViewController {
         let paragraphStyle = NSMutableParagraphStyle()
         paragraphStyle.alignment = .left
         paragraphStyle.lineSpacing = 5
-        paragraphStyle.headIndent = 14
-        paragraphStyle.firstLineHeadIndent = 14
-        paragraphStyle.tailIndent = -14
         let text = NSMutableAttributedString(
             string: "\(number). \(title)\n",
             attributes: [
@@ -131,11 +128,26 @@ final class WelcomeViewController: NSViewController {
                 .paragraphStyle: paragraphStyle,
             ]
         ))
-        button.attributedTitle = text
-        button.image = NSImage(systemSymbolName: systemImageName, accessibilityDescription: title)
-        button.imagePosition = .imageLeading
-        button.imageScaling = .scaleProportionallyUpOrDown
+        let imageView = NSImageView()
+        imageView.image = NSImage(systemSymbolName: systemImageName, accessibilityDescription: title)
+        imageView.contentTintColor = isCompleted ? .systemGreen : .labelColor
+        imageView.imageScaling = .scaleProportionallyUpOrDown
+        imageView.translatesAutoresizingMaskIntoConstraints = false
+        let textLabel = NSTextField(wrappingLabelWithString: "")
+        textLabel.attributedStringValue = text
+        textLabel.translatesAutoresizingMaskIntoConstraints = false
+        button.addSubview(imageView)
+        button.addSubview(textLabel)
         button.contentTintColor = isCompleted ? .systemGreen : .labelColor
+        NSLayoutConstraint.activate([
+            imageView.leadingAnchor.constraint(equalTo: button.leadingAnchor, constant: 16),
+            imageView.centerYAnchor.constraint(equalTo: button.centerYAnchor),
+            imageView.widthAnchor.constraint(equalToConstant: 28),
+            imageView.heightAnchor.constraint(equalToConstant: 28),
+            textLabel.leadingAnchor.constraint(equalTo: imageView.trailingAnchor, constant: 14),
+            textLabel.trailingAnchor.constraint(equalTo: button.trailingAnchor, constant: -16),
+            textLabel.centerYAnchor.constraint(equalTo: button.centerYAnchor),
+        ])
         button.cell?.alignment = .left
         button.cell?.wraps = true
         button.isBordered = false

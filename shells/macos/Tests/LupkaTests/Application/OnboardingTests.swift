@@ -82,7 +82,9 @@ func welcomeShowsIconsAndCompletedScreenRecordingState() {
     _ = controller.view
 
     #expect(controller.stepButtons.count == 4)
-    #expect(controller.stepButtons.allSatisfy { $0.image != nil })
+    #expect(controller.stepButtons.allSatisfy { button in
+        button.subviews.contains { ($0 as? NSImageView)?.image != nil }
+    })
     #expect(controller.stepButtons.first?.isEnabled == false)
     #expect(controller.stepButtons.first?.contentTintColor == .systemGreen)
     #expect(controller.stepButtons.first?.accessibilityLabel()?.contains("enabled") == true)
