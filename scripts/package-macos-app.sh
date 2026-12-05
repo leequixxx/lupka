@@ -22,8 +22,7 @@ install_name_tool -delete_rpath "$repo_root/target/debug" "$app_dir/Contents/Mac
 
 codesign --force --sign "$identity" --timestamp=none \
     "$app_dir/Contents/Frameworks/liblupka_core.dylib"
-codesign --force --sign "$identity" --timestamp=none --options runtime \
-    "$app_dir"
+codesign --force --sign "$identity" --timestamp=none "$app_dir"
 codesign --verify --deep --strict --verbose=2 "$app_dir"
 
 printf 'Packaged %s\n' "$app_dir"
