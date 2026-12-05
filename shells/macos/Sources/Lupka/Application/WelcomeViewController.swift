@@ -5,6 +5,7 @@ final class WelcomeViewController: NSViewController {
     struct Step: Equatable {
         let title: String
         let subtitle: String
+        let systemImageName: String
         let isEnabled: Bool
     }
 
@@ -12,29 +13,39 @@ final class WelcomeViewController: NSViewController {
         Step(
             title: "Set Up Screen Recording",
             subtitle: "Allow Lupka to capture screen pixels for on-device OCR.",
+            systemImageName: "display",
             isEnabled: true
         ),
         Step(
             title: "Set Up Models",
             subtitle: "Not available yet. Connect one or more LLMs.",
+            systemImageName: "cpu",
             isEnabled: false
         ),
         Step(
             title: "Set Up Translators",
             subtitle: "Not available yet. Combine a name, source and target languages, OCR, and an LLM.",
+            systemImageName: "arrow.left.arrow.right",
             isEnabled: false
         ),
         Step(
             title: "Set Up Applications",
             subtitle: "Not available yet. Match apps by title or bundle ID and configure translators, capture, word selection, and context.",
+            systemImageName: "square.grid.2x2",
             isEnabled: false
         ),
     ]
 
     private let onScreenRecordingSetup: () -> Void
+    private let isScreenRecordingGranted: Bool
+    private(set) var stepButtons: [NSButton] = []
 
-    init(onScreenRecordingSetup: @escaping () -> Void) {
+    init(
+        onScreenRecordingSetup: @escaping () -> Void,
+        isScreenRecordingGranted: Bool = false
+    ) {
         self.onScreenRecordingSetup = onScreenRecordingSetup
+        self.isScreenRecordingGranted = isScreenRecordingGranted
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -52,13 +63,17 @@ final class WelcomeViewController: NSViewController {
         subtitle.textColor = .secondaryLabelColor
         subtitle.preferredMaxLayoutWidth = 480
 
-        let stepButtons = Self.steps.enumerated().map { index, step in
-            makeStepButton(
+        stepButtons = Self.steps.enumerated().map { index, step in
+            let isCompleted = index == 0 && isScreenRecordingGranted
+            let isEnabled = step.isEnabled && !isCompleted
+            return makeStepButton(
                 number: index + 1,
                 title: step.title,
-                subtitle: step.subtitle,
-                isEnabled: step.isEnabled,
-                action: step.isEnabled ? #selector(selectScreenRecording) : #selector(noAction)
+                subtitle: isCompleted ? "Screen Recording is enabled." : step.subtitle,
+                systemImageName: isCompleted ? "checkmark.circle.fill" : step.systemImageName,
+                isEnabled: isEnabled,
+                isCompleted: isCompleted,
+                action: isEnabled ? #selector(selectScreenRecording) : #selector(noAction)
             )
         }
 
@@ -88,7 +103,9 @@ final class WelcomeViewController: NSViewController {
         number: Int,
         title: String,
         subtitle: String,
+        systemImageName: String,
         isEnabled: Bool,
+        isCompleted: Bool,
         action: Selector = #selector(noAction)
     ) -> NSButton {
         let button = NSButton(title: "", target: self, action: action)
@@ -102,7 +119,7 @@ final class WelcomeViewController: NSViewController {
             string: "\(number). \(title)\n",
             attributes: [
                 .font: NSFont.systemFont(ofSize: 17, weight: .semibold),
-                .foregroundColor: NSColor.labelColor,
+                .foregroundColor: isCompleted ? NSColor.systemGreen : NSColor.labelColor,
                 .paragraphStyle: paragraphStyle,
             ]
         )
@@ -110,24 +127,32 @@ final class WelcomeViewController: NSViewController {
             string: subtitle,
             attributes: [
                 .font: NSFont.systemFont(ofSize: 13),
-                .foregroundColor: NSColor.secondaryLabelColor,
+                .foregroundColor: isCompleted ? NSColor.systemGreen : NSColor.secondaryLabelColor,
                 .paragraphStyle: paragraphStyle,
             ]
         ))
         button.attributedTitle = text
+        button.image = NSImage(systemSymbolName: systemImageName, accessibilityDescription: title)
+        button.imagePosition = .imageLeading
+        button.imageScaling = .scaleProportionallyUpOrDown
+        button.contentTintColor = isCompleted ? .systemGreen : .labelColor
         button.cell?.alignment = .left
         button.cell?.wraps = true
         button.isBordered = false
         button.isEnabled = isEnabled
-        button.alphaValue = isEnabled ? 1 : 0.55
+        button.alphaValue = isEnabled || isCompleted ? 1 : 0.55
         button.wantsLayer = true
-        button.layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(0.06).cgColor
-        button.layer?.borderColor = NSColor.labelColor.withAlphaComponent(0.12).cgColor
+        button.layer?.backgroundColor = isCompleted
+            ? NSColor.systemGreen.withAlphaComponent(0.12).cgColor
+            : NSColor.labelColor.withAlphaComponent(0.06).cgColor
+        button.layer?.borderColor = isCompleted
+            ? NSColor.systemGreen.withAlphaComponent(0.45).cgColor
+            : NSColor.labelColor.withAlphaComponent(0.12).cgColor
         button.layer?.borderWidth = 1
         button.layer?.cornerRadius = 10
         button.translatesAutoresizingMaskIntoConstraints = false
         button.heightAnchor.constraint(equalToConstant: 76).isActive = true
-        button.setAccessibilityLabel("\(number). \(title)")
+        button.setAccessibilityLabel("\(number). \(title)\(isCompleted ? " — enabled" : "")")
         return button
     }
 

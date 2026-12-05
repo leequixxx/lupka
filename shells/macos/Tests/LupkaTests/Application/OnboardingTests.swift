@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 
@@ -73,6 +74,21 @@ func welcomeListsPlannedSetupStepsWithoutEnablingThem() {
 }
 
 @Test @MainActor
+func welcomeShowsIconsAndCompletedScreenRecordingState() {
+    let controller = WelcomeViewController(
+        onScreenRecordingSetup: {},
+        isScreenRecordingGranted: true
+    )
+    _ = controller.view
+
+    #expect(controller.stepButtons.count == 4)
+    #expect(controller.stepButtons.allSatisfy { $0.image != nil })
+    #expect(controller.stepButtons.first?.isEnabled == false)
+    #expect(controller.stepButtons.first?.contentTintColor == .systemGreen)
+    #expect(controller.stepButtons.first?.accessibilityLabel()?.contains("enabled") == true)
+}
+
+@Test @MainActor
 func welcomeScreenRecordingStepOpensSetup() {
     var setupCount = 0
     let controller = WelcomeWindowController(onScreenRecordingSetup: { setupCount += 1 })
@@ -82,4 +98,20 @@ func welcomeScreenRecordingStepOpensSetup() {
 
     #expect(setupCount == 1)
     #expect(controller.isVisible == false)
+}
+
+@Test @MainActor
+func grantedWelcomeDoesNotReopenScreenRecordingSetup() {
+    var setupCount = 0
+    let controller = WelcomeWindowController(
+        onScreenRecordingSetup: { setupCount += 1 },
+        isScreenRecordingGranted: { true }
+    )
+    controller.show()
+    defer { controller.close() }
+
+    controller.selectScreenRecording()
+
+    #expect(setupCount == 0)
+    #expect(controller.isVisible)
 }

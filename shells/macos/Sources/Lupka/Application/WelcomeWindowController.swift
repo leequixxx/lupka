@@ -8,10 +8,15 @@ protocol WelcomePresenting: AnyObject {
 @MainActor
 final class WelcomeWindowController: WelcomePresenting {
     private let onScreenRecordingSetup: () -> Void
+    private let isScreenRecordingGranted: () -> Bool
     private var window: NSWindow?
 
-    init(onScreenRecordingSetup: @escaping () -> Void) {
+    init(
+        onScreenRecordingSetup: @escaping () -> Void,
+        isScreenRecordingGranted: @escaping () -> Bool = { false }
+    ) {
         self.onScreenRecordingSetup = onScreenRecordingSetup
+        self.isScreenRecordingGranted = isScreenRecordingGranted
     }
 
     var isVisible: Bool {
@@ -21,7 +26,8 @@ final class WelcomeWindowController: WelcomePresenting {
     func show() {
         if window == nil {
             let viewController = WelcomeViewController(
-                onScreenRecordingSetup: { [weak self] in self?.selectScreenRecording() }
+                onScreenRecordingSetup: { [weak self] in self?.selectScreenRecording() },
+                isScreenRecordingGranted: isScreenRecordingGranted()
             )
             let window = NSWindow(
                 contentRect: NSRect(origin: .zero, size: NSSize(width: 540, height: 560)),
@@ -42,6 +48,9 @@ final class WelcomeWindowController: WelcomePresenting {
     }
 
     func selectScreenRecording() {
+        guard !isScreenRecordingGranted() else {
+            return
+        }
         close()
         onScreenRecordingSetup()
     }

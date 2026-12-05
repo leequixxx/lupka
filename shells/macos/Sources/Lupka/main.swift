@@ -95,8 +95,9 @@ let coordinator = LookupCoordinator(
 )
 let bundleURL = Bundle.main.bundleURL
 let installedAppURL = bundleURL.pathExtension == "app" ? bundleURL : nil
+let screenCapturePermission = ScreenCapturePermission()
 screenRecordingGuide = ScreenRecordingGuideController(
-    model: ScreenRecordingGuideModel(permission: ScreenCapturePermission()),
+    model: ScreenRecordingGuideModel(permission: screenCapturePermission),
     appURL: installedAppURL,
     onResumeLookup: {
         Task {
@@ -108,6 +109,9 @@ screenRecordingGuide = ScreenRecordingGuideController(
 let welcomeController = WelcomeWindowController(
     onScreenRecordingSetup: {
         screenRecordingGuide.show()
+    },
+    isScreenRecordingGranted: {
+        screenCapturePermission.preflight()
     }
 )
 let onboardingStore: (any OnboardingStoring)? = environment["LUPKA_DISABLE_ONBOARDING"] == "1"
