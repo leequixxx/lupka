@@ -4,9 +4,16 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 app_dir="$repo_root/target/macos/Lupka.app"
 
-if pgrep -x lupka >/dev/null; then
-    printf 'Quit Lupka before opening it with updated provider settings.\n' >&2
-    exit 1
+check_not_running() {
+    if pgrep -x lupka >/dev/null; then
+        printf 'Quit Lupka before opening it with updated provider settings.\n' >&2
+        exit 1
+    fi
+}
+
+check_not_running
+if [[ "${1:-}" == "--check" ]]; then
+    exit 0
 fi
 
 environment_names=(

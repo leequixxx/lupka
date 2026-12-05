@@ -10,7 +10,9 @@ build: bindings
 app: build
 	./scripts/package-macos-app.sh
 
-open: app
+open:
+	./scripts/launch-macos-app.sh --check
+	$(MAKE) app
 	./scripts/launch-macos-app.sh
 
 test: build
