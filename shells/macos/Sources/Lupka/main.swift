@@ -60,6 +60,7 @@ let popupController = PopupController(
         (try? backlog.contains(lemma: lemma)) ?? false
     }
 )
+var screenRecordingGuide: ScreenRecordingGuideController!
 let coordinator = LookupCoordinator(
     capturer: ScreenCaptureService(),
     pointerLocator: PointerLocator(),
@@ -84,16 +85,32 @@ let coordinator = LookupCoordinator(
     onError: { error in
         popupController.showError(error)
     },
+    onScreenRecordingDenied: {
+        screenRecordingGuide.show()
+    },
     popup: popupController,
     onOCRPopupPresented: { milliseconds in
         writeDiagnostic("OCR popup presented in \(milliseconds) ms.")
     }
 )
+let bundleURL = Bundle.main.bundleURL
+let installedAppURL = bundleURL.pathExtension == "app" ? bundleURL : nil
+screenRecordingGuide = ScreenRecordingGuideController(
+    model: ScreenRecordingGuideModel(permission: ScreenCapturePermission()),
+    appURL: installedAppURL,
+    onResumeLookup: {
+        Task {
+            await coordinator.handleHotKey()
+        }
+    },
+    onError: presentError
+)
 let delegate = AppDelegate(
     coordinator: coordinator,
     onError: presentError,
     popup: popupController,
-    providerKeyAuthorizer: providerKeyAuthorizer
+    providerKeyAuthorizer: providerKeyAuthorizer,
+    screenRecordingGuide: screenRecordingGuide
 )
 application.delegate = delegate
 application.run()

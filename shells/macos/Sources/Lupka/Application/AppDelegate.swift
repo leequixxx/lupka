@@ -10,19 +10,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let popup: (any PopupDismissing)?
     private let hotKey: CarbonHotKey
     private let onError: (Error) -> Void
+    private let screenRecordingGuide: (any ScreenRecordingGuiding)?
     private let statusItem: StatusItemController
 
     init(
         coordinator: LookupCoordinator,
         onError: @escaping (Error) -> Void,
         popup: (any PopupDismissing)? = nil,
-        providerKeyAuthorizer: (() async throws -> Void)? = nil
+        providerKeyAuthorizer: (() async throws -> Void)? = nil,
+        screenRecordingGuide: (any ScreenRecordingGuiding)? = nil
     ) {
         self.coordinator = coordinator
         self.onError = onError
         self.popup = popup
+        self.screenRecordingGuide = screenRecordingGuide
+        let onScreenRecordingSetup: (() -> Void)?
+        if let screenRecordingGuide {
+            onScreenRecordingSetup = { screenRecordingGuide.show() }
+        } else {
+            onScreenRecordingSetup = nil
+        }
         statusItem = StatusItemController(
             providerKeyAuthorizer: providerKeyAuthorizer,
+            onScreenRecordingSetup: onScreenRecordingSetup,
             onError: onError
         )
         hotKey = CarbonHotKey {
@@ -40,6 +50,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } catch {
             onError(error)
         }
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        screenRecordingGuide?.applicationDidBecomeActive()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
