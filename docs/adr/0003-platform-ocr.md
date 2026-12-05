@@ -18,7 +18,7 @@ In every lookup mode, capture every display selected by configuration to preserv
 
 For languages unsupported by Vision, fall back to Tesseract CLI, using TSV output for bounding boxes.
 
-On macOS, separate the capture-access preflight from the system permission request. The first lookup without access presents an explanation before requesting consent. Denial or later revocation opens a small companion window that links to the relevant Privacy & Security pane, explains the toggle and Add (+) paths, and exposes the installed app as a draggable file URL. The window rechecks access when Lupka becomes active, can retry the lookup after a grant, and offers an app relaunch when macOS requires one. Screen pixels are not captured by the setup preflight or its explanation.
+On macOS, separate the capture-access preflight from the system permission request. A first-run Welcome window leads to screen recording setup; choosing it or encountering denial or later revocation immediately opens the relevant Privacy & Security pane. A compact companion panel tracks the System Settings window through public CoreGraphics window geometry, without Accessibility permission. It explains the toggle and Add (+) paths and exposes the installed app as a draggable file URL. The panel hides during drag so it cannot obstruct subsequent system authentication. It rechecks access when Lupka becomes active, can retry the original lookup after a grant, and offers an app relaunch when macOS requires one. Screen pixels are not captured by the setup preflight or its explanation.
 
 ## Consequences
 

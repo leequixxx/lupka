@@ -69,7 +69,9 @@ Early development. On macOS 14 or later, **Control–Option–Space** captures a
 
 Run `make app`, then open `target/macos/Lupka.app` from Finder or with `open target/macos/Lupka.app`. The bundle identifier is `io.lupka.app`. The Rust core is bundled in `Contents/Frameworks`, so the complete `Lupka.app` can be copied to `/Applications` or another folder and launched without the checkout. Use the magnifying-glass status item to quit Lupka or access hosted-provider setup.
 
-Press **Control–Option–Space** to look up a word. Lupka requests only Screen Recording permission for capture; the Carbon hotkey does not request Accessibility permission. On the first lookup, a small setup window explains the capture before the system permission request. If access is denied or revoked, choose **Open Privacy Settings**, then enable **Lupka** or use **Add (+)** in the privacy list. The window supplies the installed `Lupka.app` as a draggable file URL where the list accepts drops. Returning to Lupka rechecks access; **Resume Lookup** retries the capture at the original pointer position, and **Relaunch Lupka** is available when macOS requires a restart. The same setup is available from the status item's **Screen Recording Setup…** action.
+Press **Control–Option–Space** to look up a word. Lupka requests only Screen Recording permission for capture; the Carbon hotkey does not request Accessibility permission. A first-run **Welcome to Lupka** window presents Screen Recording, Models, Translators, and Applications as separate setup steps; only Screen Recording is currently enabled. Choosing it opens the relevant Privacy & Security pane immediately and attaches a compact instruction panel to the System Settings window. Enable **Lupka**, use **Add (+)**, or drag the installed `Lupka.app` from the panel where the list accepts drops. The panel hides during a drag so it does not obstruct the system authentication dialog.
+
+Returning to Lupka rechecks access; **Resume Lookup** retries the capture at the original pointer position, and **Relaunch Lupka** is available when macOS requires a restart. The first step can also be reopened from the status item's **Lupka Setup…** action. Denial or later revocation takes the user directly to the attached screen-recording panel.
 
 The privacy pane is **Screen Recording** on macOS 14 and **Screen & System Audio Recording** on current macOS versions. Terminal does not need access for a Finder launch: disable **Terminal** (or another previously used terminal) in the same list and leave it disabled.
 
@@ -170,7 +172,7 @@ make app
 open target/macos/Lupka.app
 ```
 
-For hosted setup, use the status item's **Authorize Provider Key…** action and choose **Always Allow**. Complete **Screen Recording Setup…** and resume the lookup; relaunch Lupka if macOS requires it. Login-session settings can be removed with `launchctl unsetenv` followed by the variable name.
+For hosted setup, use the status item's **Authorize Provider Key…** action and choose **Always Allow**. Complete the Screen Recording step under **Lupka Setup…** and resume the lookup; relaunch Lupka if macOS requires it. Login-session settings can be removed with `launchctl unsetenv` followed by the variable name.
 
 `make app` uses an ad-hoc signature by default, whose CDHash changes when the binary changes. Screen Recording and Keychain **Always Allow** may therefore need approval again after rebuilding. To preserve permissions across ordinary rebuilds, keep bundle identifier `io.lupka.app` unchanged and select the same persistent signing identity each time:
 
