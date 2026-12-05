@@ -50,7 +50,7 @@ The Rust and macOS commands require macOS 13 or newer, the stable Rust toolchain
 
 ## Development workflow
 
-Follow `CONTRIBUTING.md` for the complete process. The non-negotiable rules for agents are:
+Follow [CONTRIBUTING.md](CONTRIBUTING.md) for the complete process, including [writing planning issues](CONTRIBUTING.md#writing-planning-issues) and [tracking an epic](CONTRIBUTING.md#tracking-an-epic). The non-negotiable rules for agents are:
 
 - Work on one GitHub issue, one branch, one pull request, and one resulting squash commit at a time.
 - Use `123-short-slug` for branches, `feat(#123): ...` for development commits, and `#123: ...` for PR and squash titles.

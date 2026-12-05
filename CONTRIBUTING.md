@@ -30,6 +30,39 @@ An issue is **Ready** when it has:
 
 Keep at most one issue In Progress per contributor or agent. Split work that cannot be reviewed and merged as one coherent change.
 
+### Writing planning issues
+
+When creating an issue through `gh` or the API, use a short English title beginning with a verb. Use level-two Markdown headings for the body. Explain the problem and expected outcome, then describe the work, acceptance criteria, validation, and relevant ADRs. Add a separate `## Out of scope` section when a specific exclusion helps clarify the task. Perform the duplicate search before filing. The confirmation checkbox belongs to the web proposal form.
+
+For example, an issue titled **Highlight the word under the pointer** could read:
+
+```markdown
+## Problem
+
+During manual word selection, the reader cannot tell which word a click will translate.
+
+## Scope
+
+Highlight the OCR word selected by the existing hit test as the pointer moves.
+See [ADR-0004](https://github.com/leequixxx/lupka/blob/main/docs/adr/0004-hit-testing-and-context.md).
+
+## Acceptance criteria
+
+- [ ] Clicking a highlighted word opens its translation.
+- [ ] Moving into an empty area beyond the hit-test tolerance clears the highlight.
+
+## Validation
+
+Move the pointer between two adjacent words and then into empty space.
+Confirm the highlight follows the hit test and a click translates the highlighted word.
+```
+
+### Tracking an epic
+
+Create a parent issue describing the end-to-end outcome and its acceptance criteria. Link each independently reviewable task using GitHub’s sub-issue relationship. Add the parent and each child to the existing [Lupka Project](https://github.com/users/leequixxx/projects/3). Board and Roadmap are views of the same project items. Set Status for the board and use Start date and Target date for scheduled work on the roadmap.
+
+See [the macOS vertical slice epic](https://github.com/leequixxx/lupka/issues/6) for the parent structure and [the OCR integration issue](https://github.com/leequixxx/lupka/issues/21) for a scoped implementation task.
+
 ## Branches, commits, and pull requests
 
 Use the GitHub issue number without a `TICKET-` prefix:
