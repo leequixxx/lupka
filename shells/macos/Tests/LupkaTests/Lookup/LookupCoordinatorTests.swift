@@ -123,8 +123,25 @@ func coordinatorReportsCaptureErrorsAndRecovers() async {
     #expect(capturer.callCount == 2)
     #expect(lookupFlow.captures.isEmpty)
     #expect(reportedMessages.count == 2)
-    #expect(reportedMessages.first?.contains("terminal") == true)
+    #expect(reportedMessages.first?.contains("setup window") == true)
     #expect(reportedMessages.first?.contains("Screen Recording") == true)
+}
+
+@Test @MainActor
+func coordinatorRoutesDeniedScreenRecordingToSetup() async {
+    let capturer = StubCapturer(result: .failure(ScreenCaptureError.permissionDenied))
+    var setupRequestCount = 0
+    let coordinator = LookupCoordinator(
+        capturer: capturer,
+        pointerLocator: StubPointerLocator(displayID: 7),
+        lookupFlow: RecordingLookupFlow(),
+        onError: { Issue.record("Unexpected lookup error: \($0)") },
+        onScreenRecordingDenied: { setupRequestCount += 1 }
+    )
+
+    await coordinator.handleHotKey()
+
+    #expect(setupRequestCount == 1)
 }
 
 @Test @MainActor

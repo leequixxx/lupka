@@ -19,6 +19,7 @@ final class LookupCoordinator {
     private let lookupFlow: any LookupFlow
     private let sourceApp: () -> String
     private let onError: (Error) -> Void
+    private let onScreenRecordingDenied: (() -> Void)?
     private let popup: (any PopupDismissing)?
     private let onOCRPopupPresented: (UInt64) -> Void
     private let now: () -> UInt64
@@ -30,6 +31,7 @@ final class LookupCoordinator {
         lookupFlow: any LookupFlow,
         sourceApp: @escaping () -> String = { "" },
         onError: @escaping (Error) -> Void,
+        onScreenRecordingDenied: (() -> Void)? = nil,
         popup: (any PopupDismissing)? = nil,
         onOCRPopupPresented: @escaping (UInt64) -> Void = { _ in },
         now: @escaping () -> UInt64 = { DispatchTime.now().uptimeNanoseconds }
@@ -39,6 +41,7 @@ final class LookupCoordinator {
         self.lookupFlow = lookupFlow
         self.sourceApp = sourceApp
         self.onError = onError
+        self.onScreenRecordingDenied = onScreenRecordingDenied
         self.popup = popup
         self.onOCRPopupPresented = onOCRPopupPresented
         self.now = now
@@ -71,6 +74,12 @@ final class LookupCoordinator {
             )
             try await lookupFlow.lookup(capture) {
                 onOCRPopupPresented((now() - lookupStartedAt) / 1_000_000)
+            }
+        } catch ScreenCaptureError.permissionDenied {
+            if let onScreenRecordingDenied {
+                onScreenRecordingDenied()
+            } else {
+                onError(ScreenCaptureError.permissionDenied)
             }
         } catch {
             onError(error)

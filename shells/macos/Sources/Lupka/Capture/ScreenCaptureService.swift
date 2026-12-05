@@ -9,7 +9,7 @@ enum ScreenCaptureError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .permissionDenied:
-            "Lupka needs Screen Recording permission to capture the screen. Enable it in System Settings → Privacy & Security → Screen Recording. If you launched Lupka from a terminal, grant permission to that terminal application, then restart Lupka."
+            "Lupka needs Screen Recording access to capture the screen. Use the setup window to grant access and resume the lookup."
         case .unsupportedOperatingSystem:
             "Screen capture requires macOS 14 or later because Lupka uses SCScreenshotManager."
         case .displayNotFound:
@@ -45,7 +45,7 @@ final class ScreenCaptureService: ScreenCapturing {
         guard #available(macOS 14.0, *) else {
             throw ScreenCaptureError.unsupportedOperatingSystem
         }
-        guard permission.preflight() || permission.request() else {
+        guard permission.preflight() else {
             throw ScreenCaptureError.permissionDenied
         }
 
