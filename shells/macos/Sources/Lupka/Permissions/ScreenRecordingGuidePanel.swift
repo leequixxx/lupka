@@ -22,30 +22,42 @@ final class ScreenRecordingGuidePanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
 
-    func showBesidePrivacySettings() {
+    func attach(to settingsFrame: CGRect?) {
         let screen = NSScreen.main ?? NSScreen.screens.first
         if let visibleFrame = screen?.visibleFrame {
             setFrameOrigin(
                 ScreenRecordingGuidePositioner.origin(
                     windowSize: frame.size,
+                    settingsFrame: settingsFrame,
                     visibleFrame: visibleFrame
                 )
             )
         }
+    }
+
+    func showBesidePrivacySettings(settingsFrame: CGRect? = nil) {
+        attach(to: settingsFrame)
         orderFrontRegardless()
     }
 }
 
 enum ScreenRecordingGuidePositioner {
-    static func origin(windowSize: CGSize, visibleFrame: CGRect) -> CGPoint {
-        let padding: CGFloat = 20
-        let maximumY = max(
-            visibleFrame.minY + padding,
-            visibleFrame.maxY - windowSize.height - padding
-        )
+    static func origin(
+        windowSize: CGSize,
+        settingsFrame: CGRect?,
+        visibleFrame: CGRect
+    ) -> CGPoint {
+        let padding: CGFloat = 12
+        let minimumX = visibleFrame.minX + padding
+        let maximumX = max(minimumX, visibleFrame.maxX - windowSize.width - padding)
+        let minimumY = visibleFrame.minY + padding
+        let maximumY = max(minimumY, visibleFrame.maxY - windowSize.height - padding)
+        let anchorFrame = settingsFrame ?? visibleFrame
+        let desiredX = anchorFrame.midX - windowSize.width / 2
+        let desiredY = settingsFrame.map { $0.minY + padding } ?? visibleFrame.minY + padding
         return CGPoint(
-            x: visibleFrame.minX + padding,
-            y: min(max(visibleFrame.midY - windowSize.height / 2, visibleFrame.minY + padding), maximumY)
+            x: min(max(desiredX, minimumX), maximumX),
+            y: min(max(desiredY, minimumY), maximumY)
         )
     }
 }

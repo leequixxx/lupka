@@ -148,14 +148,16 @@ func grantedGuideOffersTestableRelaunch() {
 }
 
 @Test
-func guidePositionStaysInsideVisibleScreen() {
-    let visibleFrame = CGRect(x: 100, y: 200, width: 800, height: 600)
+func guideAttachesToBottomCenterOfSettings() {
+    let visibleFrame = CGRect(x: 0, y: 0, width: 1_000, height: 800)
+    let settingsFrame = CGRect(x: 100, y: 200, width: 800, height: 600)
 
     let origin = ScreenRecordingGuidePositioner.origin(
-        windowSize: CGSize(width: 380, height: 900),
+        windowSize: CGSize(width: 380, height: 140),
+        settingsFrame: settingsFrame,
         visibleFrame: visibleFrame
     )
 
-    #expect(origin.x == 120)
-    #expect(origin.y == 220)
+    #expect(origin.x == 310)
+    #expect(origin.y == 212)
 }

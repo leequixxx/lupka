@@ -21,11 +21,13 @@ final class ScreenRecordingGuideController: ScreenRecordingGuiding {
     private let onResumeLookup: () -> Void
     private let onError: (Error) -> Void
     private let settingsOpener: (URL) -> Bool
+    private let settingsWindowLocator: SystemSettingsWindowLocator
     private let relaunchScheduler: (URL) throws -> Void
     private let activate: () -> Void
     private let terminate: () -> Void
     private var window: ScreenRecordingGuidePanel?
     private var viewController: ScreenRecordingGuideViewController?
+    private var trackingTimer: Timer?
 
     init(
         model: ScreenRecordingGuideModel,
@@ -33,6 +35,7 @@ final class ScreenRecordingGuideController: ScreenRecordingGuiding {
         onResumeLookup: @escaping () -> Void,
         onError: @escaping (Error) -> Void,
         settingsOpener: @escaping (URL) -> Bool = { NSWorkspace.shared.open($0) },
+        settingsWindowLocator: SystemSettingsWindowLocator = SystemSettingsWindowLocator(),
         relaunchScheduler: @escaping (URL) throws -> Void = { try AppRelauncher().schedule(appURL: $0) },
         activate: @escaping () -> Void = { NSApplication.shared.activate(ignoringOtherApps: true) },
         terminate: @escaping () -> Void = { NSApplication.shared.terminate(nil) }
@@ -42,6 +45,7 @@ final class ScreenRecordingGuideController: ScreenRecordingGuiding {
         self.onResumeLookup = onResumeLookup
         self.onError = onError
         self.settingsOpener = settingsOpener
+        self.settingsWindowLocator = settingsWindowLocator
         self.relaunchScheduler = relaunchScheduler
         self.activate = activate
         self.terminate = terminate
@@ -55,7 +59,8 @@ final class ScreenRecordingGuideController: ScreenRecordingGuiding {
         makeWindowIfNeeded()
         model.recheckAccess()
         render()
-        window?.showBesidePrivacySettings()
+        window?.showBesidePrivacySettings(settingsFrame: settingsWindowLocator.windowFrame())
+        startTrackingSettingsWindow()
         activate()
     }
 
@@ -80,7 +85,7 @@ final class ScreenRecordingGuideController: ScreenRecordingGuiding {
             onError(ScreenRecordingGuideError.settingsUnavailable)
             return
         }
-        window?.showBesidePrivacySettings()
+        window?.showBesidePrivacySettings(settingsFrame: settingsWindowLocator.windowFrame())
     }
 
     func resumeLookup() {
@@ -109,9 +114,27 @@ final class ScreenRecordingGuideController: ScreenRecordingGuiding {
     }
 
     func close() {
+        trackingTimer?.invalidate()
+        trackingTimer = nil
         window?.close()
         window = nil
         viewController = nil
+    }
+
+    private func startTrackingSettingsWindow() {
+        guard trackingTimer == nil else {
+            return
+        }
+        let timer = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.isVisible else {
+                    return
+                }
+                self.window?.attach(to: self.settingsWindowLocator.windowFrame())
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        trackingTimer = timer
     }
 
     private func makeWindowIfNeeded() {
