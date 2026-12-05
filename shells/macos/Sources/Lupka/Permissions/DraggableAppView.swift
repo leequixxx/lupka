@@ -1,0 +1,72 @@
+import AppKit
+
+@MainActor
+final class DraggableAppView: NSView, NSDraggingSource {
+    private let appURL: URL
+
+    init(appURL: URL) {
+        self.appURL = appURL
+        super.init(frame: .zero)
+        wantsLayer = true
+        layer?.backgroundColor = NSColor.controlBackgroundColor.cgColor
+        layer?.borderColor = NSColor.separatorColor.cgColor
+        layer?.borderWidth = 1
+        layer?.cornerRadius = 8
+        setAccessibilityRole(.button)
+        setAccessibilityLabel("Drag \(appURL.lastPathComponent) into the privacy list")
+
+        let imageView = NSImageView()
+        imageView.image = NSWorkspace.shared.icon(forFile: appURL.path)
+        imageView.imageScaling = .scaleProportionallyUpOrDown
+        imageView.translatesAutoresizingMaskIntoConstraints = false
+
+        let label = NSTextField(labelWithString: "Drag \(appURL.lastPathComponent) into the privacy list")
+        label.lineBreakMode = .byTruncatingMiddle
+
+        let stack = NSStackView(views: [imageView, label])
+        stack.orientation = .horizontal
+        stack.spacing = 12
+        stack.alignment = .centerY
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
+
+        NSLayoutConstraint.activate([
+            imageView.widthAnchor.constraint(equalToConstant: 40),
+            imageView.heightAnchor.constraint(equalToConstant: 40),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
+            stack.topAnchor.constraint(equalTo: topAnchor, constant: 12),
+            stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12),
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        let item = Self.makeDraggingItem(appURL: appURL, frame: bounds)
+        let session = beginDraggingSession(with: [item], event: event, source: self)
+        session.draggingFormation = .none
+    }
+
+    func draggingSession(
+        _ session: NSDraggingSession,
+        sourceOperationMaskFor context: NSDraggingContext
+    ) -> NSDragOperation {
+        context == .outsideApplication ? .copy : []
+    }
+
+    static func pasteboardWriter(appURL: URL) -> any NSPasteboardWriting {
+        appURL as NSURL
+    }
+
+    static func makeDraggingItem(appURL: URL, frame: CGRect) -> NSDraggingItem {
+        let item = NSDraggingItem(pasteboardWriter: pasteboardWriter(appURL: appURL))
+        let icon = NSWorkspace.shared.icon(forFile: appURL.path)
+        icon.size = CGSize(width: 40, height: 40)
+        item.setDraggingFrame(frame, contents: icon)
+        return item
+    }
+}
