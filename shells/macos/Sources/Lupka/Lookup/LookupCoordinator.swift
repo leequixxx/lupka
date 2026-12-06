@@ -18,6 +18,7 @@ final class LookupCoordinator {
     private let pointerLocator: any PointerLocating
     private let lookupFlow: any LookupFlow
     private let sourceApp: () -> String
+    private let onCaptureSucceeded: () -> Void
     private let onError: (Error) -> Void
     private let popup: (any PopupDismissing)?
     private let onOCRPopupPresented: (UInt64) -> Void
@@ -29,6 +30,7 @@ final class LookupCoordinator {
         pointerLocator: any PointerLocating,
         lookupFlow: any LookupFlow,
         sourceApp: @escaping () -> String = { "" },
+        onCaptureSucceeded: @escaping () -> Void = {},
         onError: @escaping (Error) -> Void,
         popup: (any PopupDismissing)? = nil,
         onOCRPopupPresented: @escaping (UInt64) -> Void = { _ in },
@@ -38,6 +40,7 @@ final class LookupCoordinator {
         self.pointerLocator = pointerLocator
         self.lookupFlow = lookupFlow
         self.sourceApp = sourceApp
+        self.onCaptureSucceeded = onCaptureSucceeded
         self.onError = onError
         self.popup = popup
         self.onOCRPopupPresented = onOCRPopupPresented
@@ -52,14 +55,18 @@ final class LookupCoordinator {
         guard !isLookupInProgress else {
             return
         }
+
         isLookupInProgress = true
         defer { isLookupInProgress = false }
-        let lookupStartedAt = now()
 
         do {
-            let capturedSourceApp = sourceApp()
+            let sourceAppName = sourceApp()
             let pointer = try pointerLocator.pointer()
+            let lookupStartedAt = now()
             let displays = try await capturer.capture()
+            if !displays.isEmpty {
+                onCaptureSucceeded()
+            }
             guard displays.contains(where: { $0.displayID == pointer.displayID }) else {
                 throw LookupCaptureError.pointerDisplayNotCaptured
             }
@@ -67,7 +74,7 @@ final class LookupCoordinator {
                 displays: displays,
                 pointer: pointer.position,
                 pointerDisplayID: pointer.displayID,
-                sourceApp: capturedSourceApp
+                sourceApp: sourceAppName
             )
             try await lookupFlow.lookup(capture) {
                 onOCRPopupPresented((now() - lookupStartedAt) / 1_000_000)

@@ -10,19 +10,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let popup: (any PopupDismissing)?
     private let hotKey: CarbonHotKey
     private let onError: (Error) -> Void
+    private let screenRecordingGuide: (any ScreenRecordingGuiding)?
+    private let welcome: (any WelcomePresenting)?
+    private let screenCapturePermission: ScreenCapturePermission
+    private let isWelcomeOnLaunchEnabled: Bool
     private let statusItem: StatusItemController
 
     init(
         coordinator: LookupCoordinator,
         onError: @escaping (Error) -> Void,
         popup: (any PopupDismissing)? = nil,
-        providerKeyAuthorizer: (() async throws -> Void)? = nil
+        providerKeyAuthorizer: (() async throws -> Void)? = nil,
+        screenRecordingGuide: (any ScreenRecordingGuiding)? = nil,
+        welcome: (any WelcomePresenting)? = nil,
+        screenCapturePermission: ScreenCapturePermission = ScreenCapturePermission(),
+        isWelcomeOnLaunchEnabled: Bool = true
     ) {
         self.coordinator = coordinator
         self.onError = onError
         self.popup = popup
+        self.screenRecordingGuide = screenRecordingGuide
+        self.welcome = welcome
+        self.screenCapturePermission = screenCapturePermission
+        self.isWelcomeOnLaunchEnabled = isWelcomeOnLaunchEnabled
+        let onScreenRecordingSetup: (() -> Void)?
+        if let welcome {
+            onScreenRecordingSetup = { welcome.show() }
+        } else if let screenRecordingGuide {
+            onScreenRecordingSetup = { screenRecordingGuide.show() }
+        } else {
+            onScreenRecordingSetup = nil
+        }
         statusItem = StatusItemController(
             providerKeyAuthorizer: providerKeyAuthorizer,
+            onScreenRecordingSetup: onScreenRecordingSetup,
             onError: onError
         )
         hotKey = CarbonHotKey {
@@ -40,6 +61,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } catch {
             onError(error)
         }
+        presentWelcomeIfNeeded()
+    }
+
+    func presentWelcomeIfNeeded() {
+        guard let welcome, isWelcomeOnLaunchEnabled, !screenCapturePermission.hasAccess() else { return }
+        welcome.show()
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        welcome?.refreshScreenRecordingAccess()
+        screenRecordingGuide?.applicationDidBecomeActive()
     }
 
     func applicationWillTerminate(_ notification: Notification) {

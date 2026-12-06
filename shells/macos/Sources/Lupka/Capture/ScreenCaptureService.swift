@@ -3,24 +3,43 @@ import ScreenCaptureKit
 
 enum ScreenCaptureError: LocalizedError {
     case permissionDenied
-    case unsupportedOperatingSystem
     case displayNotFound
 
     var errorDescription: String? {
         switch self {
         case .permissionDenied:
-            "Lupka needs Screen Recording permission to capture the screen. Enable it in System Settings → Privacy & Security → Screen Recording. If you launched Lupka from a terminal, grant permission to that terminal application, then restart Lupka."
-        case .unsupportedOperatingSystem:
-            "Screen capture requires macOS 14 or later because Lupka uses SCScreenshotManager."
+            "Lupka needs Screen Recording access to capture the screen."
         case .displayNotFound:
             "Lupka could not find a display that was available when capture started."
         }
     }
 }
 
-struct ScreenCapturePermission {
-    var preflight: () -> Bool = { CGPreflightScreenCaptureAccess() }
-    var request: () -> Bool = { CGRequestScreenCaptureAccess() }
+@MainActor
+final class ScreenCapturePermission {
+    let preflight: () -> Bool
+    private var captureWasDenied = false
+
+    init(preflight: @escaping () -> Bool = { CGPreflightScreenCaptureAccess() }) {
+        self.preflight = preflight
+    }
+
+    func hasAccess() -> Bool {
+        guard preflight() else {
+            // Once preflight sees the denial, a later positive result can indicate a new grant.
+            captureWasDenied = false
+            return false
+        }
+        return !captureWasDenied
+    }
+
+    func recordCaptureDenied() {
+        captureWasDenied = true
+    }
+
+    func recordCaptureSucceeded() {
+        captureWasDenied = false
+    }
 }
 
 @MainActor
@@ -42,13 +61,32 @@ final class ScreenCaptureService: ScreenCapturing {
     }
 
     func capture() async throws -> [CapturedDisplayFrame] {
-        guard #available(macOS 14.0, *) else {
-            throw ScreenCaptureError.unsupportedOperatingSystem
-        }
-        guard permission.preflight() || permission.request() else {
+        guard permission.preflight() else {
             throw ScreenCaptureError.permissionDenied
         }
+        do {
+            let displays = try await captureDisplays()
+            if !displays.isEmpty {
+                permission.recordCaptureSucceeded()
+            }
+            return displays
+        } catch {
+            let captureError = Self.mapCaptureError(error)
+            if case ScreenCaptureError.permissionDenied = captureError {
+                permission.recordCaptureDenied()
+            }
+            throw captureError
+        }
+    }
 
+    static func mapCaptureError(_ error: Error) -> Error {
+        if let streamError = error as? SCStreamError, streamError.code == .userDeclined {
+            return ScreenCaptureError.permissionDenied
+        }
+        return error
+    }
+
+    private func captureDisplays() async throws -> [CapturedDisplayFrame] {
         let content = try await SCShareableContent.excludingDesktopWindows(
             false,
             onScreenWindowsOnly: true
@@ -83,7 +121,6 @@ final class ScreenCaptureService: ScreenCapturing {
         return capturedDisplays
     }
 
-    @available(macOS 14.0, *)
     private func captureImage(display: SCDisplay, sourceRect: CGRect) async throws -> CGImage {
         let filter = SCContentFilter(display: display, excludingWindows: [])
         let scale = CGFloat(filter.pointPixelScale)

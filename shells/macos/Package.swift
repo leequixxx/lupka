@@ -13,7 +13,7 @@ let rustTargetDirectory = URL(fileURLWithPath: "\(packageDirectory)/../../target
 let package = Package(
     name: "Lupka",
     platforms: [
-        .macOS(.v13)
+        .macOS(.v14)
     ],
     products: [
         .library(name: "LupkaCore", targets: ["LupkaCore"]),

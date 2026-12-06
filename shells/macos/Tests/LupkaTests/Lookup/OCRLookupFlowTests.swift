@@ -109,15 +109,22 @@ func noWordErrorUsesCoordinatorErrorPathAndNextLookupRecovers() async throws {
     let recognizer = StubTextRecognizer(results: [.success([]), .success(words)])
     var selections: [WordSelection] = []
     var errors: [String] = []
+    var successfulCaptures = 0
     let flow = OCRLookupFlow(
         recognitionLanguages: ["en-US"],
         translator: StubTranslator(results: [.success(makeOCRTranslation())]),
         recognizer: recognizer,
         onResult: { selection, _ in selections.append(selection) }
     )
-    let coordinator = try makeOCRCoordinator(flow: flow, onError: { errors.append($0.localizedDescription) })
+    let coordinator = try makeOCRCoordinator(
+        flow: flow,
+        onCaptureSucceeded: { successfulCaptures += 1 },
+        onError: { errors.append($0.localizedDescription) }
+    )
 
     await coordinator.handleHotKey()
+    #expect(successfulCaptures == 1)
+    #expect(selections.isEmpty)
     await coordinator.handleHotKey()
 
     #expect(errors == [OCRLookupError.noWordUnderPointer.localizedDescription])
@@ -273,12 +280,14 @@ func translationFailureKeepsTheSelectionAndNextLookupRecovers() async throws {
 @MainActor
 private func makeOCRCoordinator(
     flow: OCRLookupFlow,
+    onCaptureSucceeded: @escaping () -> Void = {},
     onError: @escaping (Error) -> Void
 ) throws -> LookupCoordinator {
     LookupCoordinator(
         capturer: StubCapturer(result: .success([try makeOCRDisplay()])),
         pointerLocator: StubPointerLocator(displayID: 7, position: CGPoint(x: 35, y: 25)),
         lookupFlow: flow,
+        onCaptureSucceeded: onCaptureSucceeded,
         onError: onError
     )
 }

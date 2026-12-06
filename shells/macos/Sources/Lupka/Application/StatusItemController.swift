@@ -3,6 +3,7 @@ import AppKit
 @MainActor
 final class StatusItemController: NSObject {
     private let providerKeyAuthorizer: (() async throws -> Void)?
+    private let onScreenRecordingSetup: (() -> Void)?
     private let onError: (Error) -> Void
     private var statusItem: NSStatusItem?
     private var authorizationItem: NSMenuItem?
@@ -10,9 +11,11 @@ final class StatusItemController: NSObject {
 
     init(
         providerKeyAuthorizer: (() async throws -> Void)?,
+        onScreenRecordingSetup: (() -> Void)? = nil,
         onError: @escaping (Error) -> Void
     ) {
         self.providerKeyAuthorizer = providerKeyAuthorizer
+        self.onScreenRecordingSetup = onScreenRecordingSetup
         self.onError = onError
     }
 
@@ -27,8 +30,18 @@ final class StatusItemController: NSObject {
         self.statusItem = statusItem
     }
 
-    private func makeMenu() -> NSMenu {
+    func makeMenu() -> NSMenu {
         let menu = NSMenu()
+        if onScreenRecordingSetup != nil {
+            let setupItem = NSMenuItem(
+                title: "Lupka Setup…",
+                action: #selector(openScreenRecordingSetup),
+                keyEquivalent: ""
+            )
+            setupItem.target = self
+            menu.addItem(setupItem)
+            menu.addItem(.separator())
+        }
         if providerKeyAuthorizer != nil {
             let authorizationItem = NSMenuItem(
                 title: "Authorize Provider Key…",
@@ -48,6 +61,10 @@ final class StatusItemController: NSObject {
         quitItem.target = NSApplication.shared
         menu.addItem(quitItem)
         return menu
+    }
+
+    @objc private func openScreenRecordingSetup() {
+        onScreenRecordingSetup?()
     }
 
     @objc private func authorizeProviderKey() {

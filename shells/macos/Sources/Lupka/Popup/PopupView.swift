@@ -81,6 +81,13 @@ struct PopupView: View {
                     }
                 }
             }
+        case .screenRecordingRequired:
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Allow Lupka to record the screen to look up words.")
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Open System Settings", action: model.openScreenRecordingSettings)
+            }
         case .translated:
             HStack {
                 Button("＋ Add to backlog") {

@@ -19,8 +19,26 @@ final class StubCapturer: ScreenCapturing {
 }
 
 @MainActor
+final class SequenceCapturer: ScreenCapturing {
+    private var results: [Result<[CapturedDisplayFrame], Error>]
+    private(set) var callCount = 0
+
+    init(results: [Result<[CapturedDisplayFrame], Error>]) {
+        self.results = results
+    }
+
+    func capture() async throws -> [CapturedDisplayFrame] {
+        callCount += 1
+        guard !results.isEmpty else {
+            throw ScreenCaptureError.displayNotFound
+        }
+        return try results.removeFirst().get()
+    }
+}
+
+@MainActor
 final class StubPointerLocator: PointerLocating {
-    private let snapshot: PointerSnapshot
+    var snapshot: PointerSnapshot
 
     init(displayID: CGDirectDisplayID, position: CGPoint = CGPoint(x: 0.5, y: 0.5)) {
         snapshot = PointerSnapshot(position: position, displayID: displayID)
@@ -123,8 +141,53 @@ func coordinatorReportsCaptureErrorsAndRecovers() async {
     #expect(capturer.callCount == 2)
     #expect(lookupFlow.captures.isEmpty)
     #expect(reportedMessages.count == 2)
-    #expect(reportedMessages.first?.contains("terminal") == true)
     #expect(reportedMessages.first?.contains("Screen Recording") == true)
+}
+
+@Test @MainActor
+func deniedLookupOffersSettingsAndWaitsForANewHotKeyPress() async throws {
+    let pointerLocator = StubPointerLocator(displayID: 7)
+    let capturer = SequenceCapturer(
+        results: [
+            .failure(ScreenCaptureError.permissionDenied),
+            .success([try makeDisplay(displayID: 7)]),
+        ]
+    )
+    let lookupFlow = RecordingLookupFlow()
+    var sourceApp = "Original Game"
+    var setupCount = 0
+    let popup = PopupController(onScreenRecordingSetup: { setupCount += 1 })
+    defer { popup.dismiss() }
+    let coordinator = LookupCoordinator(
+        capturer: capturer,
+        pointerLocator: pointerLocator,
+        lookupFlow: lookupFlow,
+        sourceApp: { sourceApp },
+        onError: popup.showError,
+        popup: popup
+    )
+
+    await coordinator.handleHotKey()
+    let model = try #require(popup.model)
+    #expect(popup.isVisible)
+    #expect(model.state == .screenRecordingRequired)
+    #expect(setupCount == 0)
+
+    model.openScreenRecordingSettings()
+    model.openScreenRecordingSettings()
+    #expect(!popup.isVisible)
+    #expect(setupCount == 1)
+    #expect(capturer.callCount == 1)
+    #expect(lookupFlow.captures.isEmpty)
+
+    sourceApp = "Other Game"
+    let newPointer = PointerSnapshot(position: CGPoint(x: 900, y: 500), displayID: 7)
+    pointerLocator.snapshot = newPointer
+    await coordinator.handleHotKey()
+    #expect(capturer.callCount == 2)
+    #expect(lookupFlow.captures.count == 1)
+    #expect(lookupFlow.captures.first?.pointer == newPointer.position)
+    #expect(lookupFlow.captures.first?.sourceApp == "Other Game")
 }
 
 @Test @MainActor

@@ -1,0 +1,50 @@
+import CoreGraphics
+import Foundation
+
+struct ScreenRecordingInstructions: Equatable {
+    let paneTitle: String
+    let steps: String
+
+    static var current: ScreenRecordingInstructions {
+        if #available(macOS 15.0, *) {
+            return instructions(majorVersion: 15)
+        }
+        return instructions(majorVersion: 14)
+    }
+
+    static func instructions(majorVersion: Int) -> ScreenRecordingInstructions {
+        let paneTitle = majorVersion >= 15 ? "Screen & System Audio Recording" : "Screen Recording"
+        return ScreenRecordingInstructions(
+            paneTitle: paneTitle,
+            steps: "Turn on Lupka in \(paneTitle) or use Add (+). Drag Lupka into the list above. Capture runs only for lookup and OCR stays on your Mac."
+        )
+    }
+}
+
+enum ScreenRecordingAccessState: Equatable {
+    case required
+    case granted
+}
+
+@MainActor
+final class ScreenRecordingGuideModel {
+    static let privacySettingsURL = URL(
+        string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"
+    )!
+
+    let instructions: ScreenRecordingInstructions
+    private let permission: ScreenCapturePermission
+    private(set) var state: ScreenRecordingAccessState = .required
+
+    init(
+        permission: ScreenCapturePermission,
+        instructions: ScreenRecordingInstructions = .current
+    ) {
+        self.permission = permission
+        self.instructions = instructions
+    }
+
+    func recheckAccess() {
+        state = permission.hasAccess() ? .granted : .required
+    }
+}

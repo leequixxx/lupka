@@ -18,6 +18,8 @@ In every lookup mode, capture every display selected by configuration to preserv
 
 For languages unsupported by Vision, fall back to Tesseract CLI, using TSV output for bounding boxes.
 
+Screen Recording onboarding, denial recovery, and relaunch behavior are defined in [ADR-0016](0016-first-run-setup.md).
+
 ## Consequences
 
 - Vision supports a finite list of languages (~20+); Tesseract broadens coverage to 100+ languages but typically takes ~300–600 ms and has lower quality on game fonts.

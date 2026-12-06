@@ -34,3 +34,4 @@ Architecture decisions are recorded as individual ADRs. Each ADR covers one deci
 13. [ADR-0013: Gaming overlay compatibility](adr/0013-gaming-overlay-compatibility.md)
 14. [ADR-0014: Process pause and stop-frame mode](adr/0014-process-pause-stop-frame.md)
 15. [ADR-0015: Federated preset registry](adr/0015-federated-preset-registry.md)
+16. [ADR-0016: First-run setup and screen recording recovery](adr/0016-first-run-setup.md)
