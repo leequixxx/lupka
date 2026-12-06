@@ -164,6 +164,22 @@ func welcomeStepClickKeepsTextUnchanged() throws {
 }
 
 @Test @MainActor
+func welcomeStepSupportsAccessibilityPress() throws {
+    var actionCount = 0
+    let controller = WelcomeViewController(onScreenRecordingSetup: { actionCount += 1 })
+    _ = controller.view
+    let step = try #require(controller.stepViews.first)
+
+    #expect(step.accessibilityPerformPress())
+    #expect(actionCount == 1)
+
+    controller.updateScreenRecordingAccess(isGranted: true)
+
+    #expect(!step.accessibilityPerformPress())
+    #expect(actionCount == 1)
+}
+
+@Test @MainActor
 func welcomeScreenRecordingStepOpensSetup() {
     var setupCount = 0
     let controller = WelcomeWindowController(onScreenRecordingSetup: { setupCount += 1 })

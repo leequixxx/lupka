@@ -115,6 +115,12 @@ final class WelcomeStepView: NSView {
         }
     }
 
+    override func accessibilityPerformPress() -> Bool {
+        guard isEnabled else { return false }
+        action()
+        return true
+    }
+
     private static func text(
         number: Int,
         title: String,
