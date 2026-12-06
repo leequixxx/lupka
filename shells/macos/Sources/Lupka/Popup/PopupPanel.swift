@@ -2,6 +2,7 @@ import AppKit
 
 final class PopupPanel: NSPanel {
     private let onClose: () -> Void
+    private var managesCursor = false
 
     init(contentRect: NSRect, contentView: NSView, onClose: @escaping () -> Void) {
         self.onClose = onClose
@@ -43,6 +44,14 @@ final class PopupPanel: NSPanel {
         onClose()
     }
 
+    override func close() {
+        if managesCursor {
+            BackgroundCursor.deactivate()
+            managesCursor = false
+        }
+        super.close()
+    }
+
     func show(near pointer: CGPoint) {
         if let screen = NSScreen.screens.first(where: { $0.frame.contains(pointer) }) ?? NSScreen.main {
             setFrameOrigin(
@@ -55,6 +64,10 @@ final class PopupPanel: NSPanel {
         } else {
             setFrameOrigin(CGPoint(x: pointer.x + 16, y: pointer.y - frame.height - 16))
         }
+        managesCursor = true
+        BackgroundCursor.activate()
+        NSCursor.arrow.set()
+        NSCursor.unhide()
         orderFrontRegardless()
     }
 }

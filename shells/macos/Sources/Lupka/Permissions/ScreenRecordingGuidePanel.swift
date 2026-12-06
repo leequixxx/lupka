@@ -1,24 +1,7 @@
 import AppKit
-import Darwin
 
 @MainActor
 final class ScreenRecordingGuidePanel: NSPanel {
-    // AppKit sets the application cursor, but WindowServer may keep displaying the
-    // active application's cursor. Resolve this SPI at runtime for background hover.
-    private static let setBackgroundCursor: ((Bool) -> Void)? = {
-        typealias ConnectionID = @convention(c) () -> Int32
-        typealias SetProperty = @convention(c) (Int32, Int32, CFString, CFTypeRef) -> Int32
-        guard let process = dlopen(nil, RTLD_LAZY),
-              let connectionSymbol = dlsym(process, "CGSMainConnectionID"),
-              let propertySymbol = dlsym(process, "CGSSetConnectionProperty") else { return nil }
-        let connectionID = unsafeBitCast(connectionSymbol, to: ConnectionID.self)
-        let setProperty = unsafeBitCast(propertySymbol, to: SetProperty.self)
-        return { enabled in
-            let connection = connectionID()
-            let value: CFBoolean = enabled ? kCFBooleanTrue : kCFBooleanFalse
-            _ = setProperty(connection, connection, "SetsCursorInBackground" as CFString, value)
-        }
-    }()
     private var isShowingDragCursor = false
 
     init(contentViewController: ScreenRecordingGuideViewController) {
@@ -48,7 +31,7 @@ final class ScreenRecordingGuidePanel: NSPanel {
     func showDragCursor() {
         guard isVisible else { return }
         if !isShowingDragCursor {
-            Self.setBackgroundCursor?(true)
+            BackgroundCursor.activate()
             isShowingDragCursor = true
         }
         NSCursor.openHand.set()
@@ -60,7 +43,7 @@ final class ScreenRecordingGuidePanel: NSPanel {
         if NSCursor.current == .openHand {
             NSCursor.arrow.set()
         }
-        Self.setBackgroundCursor?(false)
+        BackgroundCursor.deactivate()
     }
 
     override func orderOut(_ sender: Any?) {
