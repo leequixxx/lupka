@@ -7,6 +7,11 @@ struct HotKeyDefinition: Sendable {
         modifiers: UInt32(controlKey) | UInt32(optionKey),
         displayName: "Control–Option–Space"
     )
+    static let escape = HotKeyDefinition(
+        keyCode: UInt32(kVK_Escape),
+        modifiers: 0,
+        displayName: "Escape"
+    )
 
     let keyCode: UInt32
     let modifiers: UInt32
@@ -31,7 +36,7 @@ enum CarbonHotKeyError: LocalizedError {
 final class CarbonHotKey {
     private let definition: HotKeyDefinition
     private let onPress: @MainActor () -> Void
-    private let identifier = EventHotKeyID(signature: 0x6C70_6B61, id: 1)
+    private let identifier: EventHotKeyID
     private var hotKeyReference: EventHotKeyRef?
     private var eventHandlerReference: EventHandlerRef?
 
@@ -42,6 +47,7 @@ final class CarbonHotKey {
     init(definition: HotKeyDefinition = .default, onPress: @escaping @MainActor () -> Void) {
         self.definition = definition
         self.onPress = onPress
+        identifier = EventHotKeyID(signature: 0x6C70_6B61, id: definition.keyCode)
     }
 
     func start() throws {
