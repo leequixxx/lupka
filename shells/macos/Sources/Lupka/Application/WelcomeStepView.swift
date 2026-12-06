@@ -2,9 +2,11 @@ import AppKit
 
 @MainActor
 final class WelcomeStepView: NSView {
-    let isEnabled: Bool
+    private(set) var isEnabled = false
     let iconView = NSImageView()
     let textLabel = NSTextField(wrappingLabelWithString: "")
+    private let number: Int
+    private let title: String
     private let action: () -> Void
 
     init(
@@ -16,34 +18,20 @@ final class WelcomeStepView: NSView {
         isCompleted: Bool,
         action: @escaping () -> Void
     ) {
-        self.isEnabled = isEnabled
+        self.number = number
+        self.title = title
         self.action = action
         super.init(frame: .zero)
         setAccessibilityRole(.button)
-        setAccessibilityLabel("\(number). \(title)\(isCompleted ? " — enabled" : "")")
-        alphaValue = isEnabled || isCompleted ? 1 : 0.55
         wantsLayer = true
-        layer?.backgroundColor = isCompleted
-            ? NSColor.systemGreen.withAlphaComponent(0.12).cgColor
-            : NSColor.labelColor.withAlphaComponent(0.06).cgColor
-        layer?.borderColor = isCompleted
-            ? NSColor.systemGreen.withAlphaComponent(0.45).cgColor
-            : NSColor.labelColor.withAlphaComponent(0.12).cgColor
         layer?.borderWidth = 1
         layer?.cornerRadius = 10
         translatesAutoresizingMaskIntoConstraints = false
         heightAnchor.constraint(equalToConstant: 76).isActive = true
 
-        iconView.image = NSImage(systemSymbolName: systemImageName, accessibilityDescription: title)
-        iconView.contentTintColor = isCompleted ? .systemGreen : .labelColor
         iconView.imageScaling = .scaleProportionallyUpOrDown
         iconView.translatesAutoresizingMaskIntoConstraints = false
-        textLabel.attributedStringValue = Self.text(
-            number: number,
-            title: title,
-            subtitle: subtitle,
-            isCompleted: isCompleted
-        )
+        textLabel.isSelectable = false
         textLabel.translatesAutoresizingMaskIntoConstraints = false
         addSubview(iconView)
         addSubview(textLabel)
@@ -56,6 +44,12 @@ final class WelcomeStepView: NSView {
             textLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
             textLabel.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
+        update(
+            subtitle: subtitle,
+            systemImageName: systemImageName,
+            isEnabled: isEnabled,
+            isCompleted: isCompleted
+        )
     }
 
     @available(*, unavailable)
@@ -63,8 +57,45 @@ final class WelcomeStepView: NSView {
         fatalError("init(coder:) has not been implemented")
     }
 
+    func update(subtitle: String, systemImageName: String, isEnabled: Bool, isCompleted: Bool) {
+        let enabledChanged = self.isEnabled != isEnabled
+        self.isEnabled = isEnabled
+        if enabledChanged {
+            window?.invalidateCursorRects(for: self)
+        }
+        setAccessibilityEnabled(isEnabled)
+        setAccessibilityLabel("\(number). \(title)\(isCompleted ? " — enabled" : "")")
+        alphaValue = isEnabled || isCompleted ? 1 : 0.55
+        layer?.backgroundColor = isCompleted
+            ? NSColor.systemGreen.withAlphaComponent(0.12).cgColor
+            : NSColor.labelColor.withAlphaComponent(0.06).cgColor
+        layer?.borderColor = isCompleted
+            ? NSColor.systemGreen.withAlphaComponent(0.45).cgColor
+            : NSColor.labelColor.withAlphaComponent(0.12).cgColor
+        iconView.image = NSImage(systemSymbolName: systemImageName, accessibilityDescription: title)
+        iconView.contentTintColor = isCompleted ? .systemGreen : .labelColor
+        textLabel.attributedStringValue = Self.text(
+            number: number,
+            title: title,
+            subtitle: subtitle,
+            isCompleted: isCompleted
+        )
+    }
+
     override var acceptsFirstResponder: Bool {
         isEnabled
+    }
+
+    override func resetCursorRects() {
+        super.resetCursorRects()
+        if isEnabled {
+            addCursorRect(bounds, cursor: .pointingHand)
+        }
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        // The text and icon are decorative. The whole row handles the click.
+        super.hitTest(point) == nil ? nil : self
     }
 
     override func mouseDown(with event: NSEvent) {}

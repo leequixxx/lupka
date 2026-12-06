@@ -37,7 +37,7 @@ final class WelcomeViewController: NSViewController {
     ]
 
     private let onScreenRecordingSetup: () -> Void
-    private let isScreenRecordingGranted: Bool
+    private var isScreenRecordingGranted: Bool
     private(set) var stepViews: [WelcomeStepView] = []
 
     init(
@@ -57,6 +57,15 @@ final class WelcomeViewController: NSViewController {
     override func loadView() {
         let title = NSTextField(labelWithString: "Welcome to Lupka")
         title.font = .systemFont(ofSize: 28, weight: .bold)
+        let appIcon = NSImageView(image: NSApplication.shared.applicationIconImage)
+        appIcon.imageScaling = .scaleProportionallyUpOrDown
+        appIcon.setAccessibilityElement(false)
+        appIcon.translatesAutoresizingMaskIntoConstraints = false
+        let header = NSStackView(views: [appIcon, title])
+        header.orientation = .horizontal
+        header.alignment = .centerY
+        header.spacing = 12
+
         let subtitle = NSTextField(
             wrappingLabelWithString: "Set up screen access to translate words under your pointer. Models, translators, and application-specific settings will be available later."
         )
@@ -73,11 +82,11 @@ final class WelcomeViewController: NSViewController {
                 systemImageName: isCompleted ? "checkmark.circle.fill" : step.systemImageName,
                 isEnabled: isEnabled,
                 isCompleted: isCompleted,
-                action: isEnabled ? onScreenRecordingSetup : {}
+                action: step.isEnabled ? onScreenRecordingSetup : {}
             )
         }
 
-        let stack = NSStackView(views: [title, subtitle] + stepViews)
+        let stack = NSStackView(views: [header, subtitle] + stepViews)
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 16
@@ -90,6 +99,8 @@ final class WelcomeViewController: NSViewController {
         let root = NSView()
         root.addSubview(stack)
         NSLayoutConstraint.activate([
+            appIcon.widthAnchor.constraint(equalToConstant: 48),
+            appIcon.heightAnchor.constraint(equalToConstant: 48),
             stack.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 28),
             stack.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -28),
             stack.topAnchor.constraint(equalTo: root.topAnchor, constant: 28),
@@ -97,5 +108,17 @@ final class WelcomeViewController: NSViewController {
             root.widthAnchor.constraint(equalToConstant: 540),
         ])
         view = root
+    }
+
+    func updateScreenRecordingAccess(isGranted: Bool) {
+        guard isScreenRecordingGranted != isGranted else { return }
+        isScreenRecordingGranted = isGranted
+        let step = Self.steps[0]
+        stepViews.first?.update(
+            subtitle: isGranted ? "Screen Recording is enabled." : step.subtitle,
+            systemImageName: isGranted ? "checkmark.circle.fill" : step.systemImageName,
+            isEnabled: !isGranted,
+            isCompleted: isGranted
+        )
     }
 }

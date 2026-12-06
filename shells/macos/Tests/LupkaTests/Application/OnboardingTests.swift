@@ -74,13 +74,16 @@ func welcomeListsPlannedSetupStepsWithoutEnablingThem() {
 }
 
 @Test @MainActor
-func welcomeShowsIconsAndCompletedScreenRecordingState() {
+func welcomeShowsIconsAndCompletedScreenRecordingState() throws {
     let controller = WelcomeViewController(
         onScreenRecordingSetup: {},
         isScreenRecordingGranted: true
     )
-    _ = controller.view
+    let stack = try #require(controller.view.subviews.first as? NSStackView)
+    let header = try #require(stack.arrangedSubviews.first as? NSStackView)
+    let appIcon = try #require(header.arrangedSubviews.first as? NSImageView)
 
+    #expect(appIcon.image != nil)
     #expect(controller.stepViews.count == 4)
     #expect(controller.stepViews.allSatisfy { $0.iconView.image != nil })
     #expect(controller.stepViews.first?.isEnabled == false)
@@ -91,34 +94,39 @@ func welcomeShowsIconsAndCompletedScreenRecordingState() {
 @Test @MainActor
 func welcomeStepClickKeepsTextUnchanged() throws {
     var actionCount = 0
-    let view = WelcomeStepView(
-        number: 1,
-        title: "Set Up Screen Recording",
-        subtitle: "Allow capture.",
-        systemImageName: "display",
-        isEnabled: true,
-        isCompleted: false,
-        action: { actionCount += 1 }
-    )
-    view.frame.size = NSSize(width: 484, height: 76)
-    let text = view.textLabel.attributedStringValue.copy() as! NSAttributedString
-    let event = try #require(NSEvent.mouseEvent(
-        with: .leftMouseDown,
-        location: .zero,
-        modifierFlags: [],
-        timestamp: 0,
-        windowNumber: 0,
-        context: nil,
-        eventNumber: 0,
-        clickCount: 1,
-        pressure: 1
-    ))
+    let controller = WelcomeViewController(onScreenRecordingSetup: { actionCount += 1 })
+    let window = NSWindow(contentViewController: controller)
+    window.isReleasedWhenClosed = false
+    defer { window.close() }
+    window.setContentSize(controller.view.fittingSize)
+    window.orderFront(nil)
+    window.becomeKey()
+    controller.view.layoutSubtreeIfNeeded()
 
-    view.mouseDown(with: event)
-    #expect(view.textLabel.attributedStringValue.isEqual(to: text))
-    view.mouseUp(with: event)
+    let step = try #require(controller.stepViews.first)
+    let label = step.textLabel
+    let frame = label.frame
+    let text = NSAttributedString(attributedString: label.attributedStringValue)
+    let location = label.convert(NSPoint(x: label.bounds.midX, y: label.bounds.midY), to: nil)
+
+    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+        let event = try #require(NSEvent.mouseEvent(
+            with: type,
+            location: location,
+            modifierFlags: [],
+            timestamp: 0,
+            windowNumber: window.windowNumber,
+            context: nil,
+            eventNumber: 0,
+            clickCount: 1,
+            pressure: type == .leftMouseDown ? 1 : 0
+        ))
+        window.sendEvent(event)
+        controller.view.layoutSubtreeIfNeeded()
+        #expect(label.frame == frame)
+        #expect(label.attributedStringValue.isEqual(to: text))
+    }
     #expect(actionCount == 1)
-    #expect(view.textLabel.attributedStringValue.isEqual(to: text))
 }
 
 @Test @MainActor
