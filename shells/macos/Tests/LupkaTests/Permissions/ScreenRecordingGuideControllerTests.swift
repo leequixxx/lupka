@@ -108,15 +108,49 @@ func recoveryOffersTestableRelaunch() {
 }
 
 @Test
-func guideAttachesToBottomCenterOfSettings() {
+func guideAlignsWithSettingsContentArea() {
+    let pane = ScreenRecordingGuidePositioner.contentFrame(in: testSettingsFrame)
     let origin = ScreenRecordingGuidePositioner.origin(
-        windowSize: CGSize(width: 380, height: 140),
-        settingsFrame: testSettingsFrame,
+        windowSize: CGSize(width: pane.width, height: 140),
+        settingsFrame: pane,
         visibleFrame: CGRect(x: 0, y: 0, width: 1_000, height: 800)
     )
 
+    #expect(pane.maxX == testSettingsFrame.maxX)
+    #expect(origin.x == 332)
+    #expect(origin.y == 48)
+}
+
+@Test @MainActor
+func guideCloseButtonFitsInTheTopRightCorner() throws {
+    let controller = ScreenRecordingGuideViewController(
+        appURL: URL(fileURLWithPath: "/Applications/Lupka.app"),
+        actions: .init(close: {}, dragStarted: {}, dragEnded: { _ in })
+    )
+    controller.render(ScreenRecordingGuideModel(permission: ScreenCapturePermission(preflight: { false })))
+    let view = controller.view
+    view.frame.size = controller.fittingSize(forWidth: 508)
+    view.layoutSubtreeIfNeeded()
+
+    let closeButton = try #require(view.subviews.compactMap { $0 as? NSButton }.first)
+    #expect(view.bounds.width == 508)
+    #expect(view.bounds.maxX - closeButton.frame.maxX == 8)
+    #expect(view.bounds.maxY - closeButton.frame.maxY == 8)
+}
+
+@Test
+func guideStaysAboveDockWhenThereIsLittleRoomBelowSettings() {
+    let size = CGSize(width: 380, height: 140)
+    let visibleFrame = CGRect(x: 0, y: 60, width: 1_000, height: 740)
+    let origin = ScreenRecordingGuidePositioner.origin(
+        windowSize: size,
+        settingsFrame: testSettingsFrame.offsetBy(dx: 0, dy: -100),
+        visibleFrame: visibleFrame
+    )
+
     #expect(origin.x == 310)
-    #expect(origin.y == 212)
+    #expect(origin.y == 72)
+    #expect(visibleFrame.contains(CGRect(origin: origin, size: size)))
 }
 
 @MainActor

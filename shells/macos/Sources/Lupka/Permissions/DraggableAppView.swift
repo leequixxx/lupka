@@ -22,6 +22,12 @@ final class DraggableAppView: NSView, NSDraggingSource {
         layer?.cornerRadius = 8
         setAccessibilityRole(.button)
         setAccessibilityLabel("Drag \(appURL.lastPathComponent) into the privacy list")
+        addTrackingArea(NSTrackingArea(
+            rect: .zero,
+            options: [.activeAlways, .inVisibleRect, .mouseEnteredAndExited, .mouseMoved],
+            owner: self,
+            userInfo: nil
+        ))
 
         let imageView = NSImageView()
         imageView.image = NSWorkspace.shared.icon(forFile: appURL.path)
@@ -53,11 +59,37 @@ final class DraggableAppView: NSView, NSDraggingSource {
         fatalError("init(coder:) has not been implemented")
     }
 
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        super.hitTest(point) == nil ? nil : self
+    }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
+        true
+    }
+
+    override func mouseDown(with event: NSEvent) {}
+
+    override func mouseEntered(with event: NSEvent) {
+        (window as? ScreenRecordingGuidePanel)?.showDragCursor()
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        (window as? ScreenRecordingGuidePanel)?.showDragCursor()
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        (window as? ScreenRecordingGuidePanel)?.clearDragCursor()
+    }
+
     override func mouseDragged(with event: NSEvent) {
         let item = Self.makeDraggingItem(appURL: appURL, frame: bounds)
         let session = beginDraggingSession(with: [item], event: event, source: self)
         session.draggingFormation = .none
         onDragStart()
+    }
+
+    func draggingSession(_ session: NSDraggingSession, willBeginAt screenPoint: NSPoint) {
+        NSCursor.closedHand.set()
     }
 
     func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {

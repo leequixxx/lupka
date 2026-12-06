@@ -12,7 +12,8 @@ final class ScreenRecordingGuideViewController: NSViewController {
     private let actions: Actions
     private let instructionsLabel = NSTextField(wrappingLabelWithString: "")
     private let arrowImage = NSImageView()
-    private var dragView: DraggableAppView?
+    private let closeButton = NSButton()
+    private var widthConstraint: NSLayoutConstraint!
 
     init(appURL: URL?, actions: Actions) {
         self.appURL = appURL
@@ -32,15 +33,18 @@ final class ScreenRecordingGuideViewController: NSViewController {
         arrowImage.translatesAutoresizingMaskIntoConstraints = false
         arrowImage.widthAnchor.constraint(equalToConstant: 28).isActive = true
         arrowImage.heightAnchor.constraint(equalToConstant: 28).isActive = true
-        instructionsLabel.preferredMaxLayoutWidth = 420
+        instructionsLabel.isSelectable = false
         instructionsLabel.setContentCompressionResistancePriority(.required, for: .vertical)
-        let closeButton = NSButton(title: "×", target: self, action: #selector(close))
+        closeButton.title = "×"
+        closeButton.target = self
+        closeButton.action = #selector(close)
         closeButton.font = .systemFont(ofSize: 18, weight: .medium)
         closeButton.isBordered = false
         closeButton.setAccessibilityLabel("Close")
         closeButton.toolTip = "Close"
+        closeButton.translatesAutoresizingMaskIntoConstraints = false
 
-        let instructionRow = NSStackView(views: [arrowImage, instructionsLabel, closeButton])
+        let instructionRow = NSStackView(views: [arrowImage, instructionsLabel])
         instructionRow.orientation = .horizontal
         instructionRow.spacing = 12
         instructionRow.alignment = .centerY
@@ -51,7 +55,6 @@ final class ScreenRecordingGuideViewController: NSViewController {
                 onDragStart: actions.dragStarted,
                 onDragEnd: actions.dragEnded
             )
-            self.dragView = dragView
             rows.append(dragView)
         }
 
@@ -60,7 +63,7 @@ final class ScreenRecordingGuideViewController: NSViewController {
         stack.alignment = .leading
         stack.spacing = 10
         stack.translatesAutoresizingMaskIntoConstraints = false
-        for row in rows {
+        for row in rows.dropFirst() {
             row.leadingAnchor.constraint(equalTo: stack.leadingAnchor).isActive = true
             row.trailingAnchor.constraint(equalTo: stack.trailingAnchor).isActive = true
         }
@@ -73,18 +76,34 @@ final class ScreenRecordingGuideViewController: NSViewController {
         root.layer?.cornerRadius = 12
         root.layer?.masksToBounds = true
         root.addSubview(stack)
+        root.addSubview(closeButton)
+        widthConstraint = root.widthAnchor.constraint(equalToConstant: 540)
         NSLayoutConstraint.activate([
             stack.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 16),
             stack.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -16),
             stack.topAnchor.constraint(equalTo: root.topAnchor, constant: 14),
             stack.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -14),
-            root.widthAnchor.constraint(equalToConstant: 540),
+            instructionRow.trailingAnchor.constraint(equalTo: closeButton.leadingAnchor, constant: -8),
+            closeButton.topAnchor.constraint(equalTo: root.topAnchor, constant: 8),
+            closeButton.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -8),
+            closeButton.widthAnchor.constraint(equalToConstant: 24),
+            closeButton.heightAnchor.constraint(equalToConstant: 24),
+            widthConstraint,
         ])
         view = root
     }
 
     func render(_ model: ScreenRecordingGuideModel) {
+        _ = view
         instructionsLabel.stringValue = instructions(for: model)
+    }
+
+    func fittingSize(forWidth width: CGFloat) -> NSSize {
+        _ = view
+        widthConstraint.constant = width
+        // Account for the margins, arrow, and close button beside the label.
+        instructionsLabel.preferredMaxLayoutWidth = width - 96
+        return view.fittingSize
     }
 
     private func instructions(for model: ScreenRecordingGuideModel) -> String {
