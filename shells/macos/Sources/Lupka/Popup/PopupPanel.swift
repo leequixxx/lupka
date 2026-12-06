@@ -14,7 +14,8 @@ final class PopupPanel: NSPanel {
         self.contentView = contentView
         isFloatingPanel = true
         becomesKeyOnlyIfNeeded = true
-        level = .floating
+        level = .screenSaver
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         isOpaque = false
         backgroundColor = .clear
         hasShadow = true

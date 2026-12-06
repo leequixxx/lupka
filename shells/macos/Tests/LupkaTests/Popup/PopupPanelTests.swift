@@ -14,6 +14,16 @@ func popupPanelIsNonActivatingAndCannotBecomeMain() {
 }
 
 @Test @MainActor
+func popupPanelJoinsFullscreenSpacesAboveOtherWindows() {
+    let panel = makePopupPanel()
+    defer { panel.close() }
+
+    #expect(panel.collectionBehavior.contains(.canJoinAllSpaces))
+    #expect(panel.collectionBehavior.contains(.fullScreenAuxiliary))
+    #expect(panel.level == .screenSaver)
+}
+
+@Test @MainActor
 func escapeClosesPopupPanel() {
     var closeCount = 0
     let panel = makePopupPanel(onClose: { closeCount += 1 })
