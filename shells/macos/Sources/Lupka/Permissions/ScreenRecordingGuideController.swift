@@ -16,50 +16,33 @@ enum ScreenRecordingGuideError: LocalizedError {
 
 @MainActor
 final class ScreenRecordingGuideController: ScreenRecordingGuiding {
-    typealias RecoveryPresenter = (Bool, @escaping () -> Void, @escaping () -> Void) -> Void
+    private static let accessUpdateDelay: Duration = .seconds(1)
 
     private let model: ScreenRecordingGuideModel
     private let appURL: URL?
-    private let onResumeLookup: () -> Void
     private let onError: (Error) -> Void
     private let settingsOpener: (URL) -> Bool
     private let settingsFrameProvider: () -> CGRect?
-    private let recoveryPresenter: RecoveryPresenter
-    private let relaunchScheduler: (URL) throws -> Void
-    private let terminate: () -> Void
     private var window: ScreenRecordingGuidePanel?
     private var viewController: ScreenRecordingGuideViewController?
     private var trackingTimer: Timer?
+    private var settingsClickMonitor: Any?
     private var isDragging = false
-    private var isWaitingForDropAuthorization = false
+    private var accessRecheckDeadline: ContinuousClock.Instant?
 
     init(
         model: ScreenRecordingGuideModel,
         appURL: URL?,
-        onResumeLookup: @escaping () -> Void,
         onError: @escaping (Error) -> Void,
         settingsOpener: @escaping (URL) -> Bool = { NSWorkspace.shared.open($0) },
         settingsWindowLocator: SystemSettingsWindowLocator = SystemSettingsWindowLocator(),
-        settingsFrameProvider: (() -> CGRect?)? = nil,
-        recoveryPresenter: @escaping RecoveryPresenter = { canRelaunch, onResume, onRelaunch in
-            presentScreenRecordingRecovery(
-                canRelaunch: canRelaunch,
-                onResume: onResume,
-                onRelaunch: onRelaunch
-            )
-        },
-        relaunchScheduler: @escaping (URL) throws -> Void = { try AppRelauncher().schedule(appURL: $0) },
-        terminate: @escaping () -> Void = { NSApplication.shared.terminate(nil) }
+        settingsFrameProvider: (() -> CGRect?)? = nil
     ) {
         self.model = model
         self.appURL = appURL
-        self.onResumeLookup = onResumeLookup
         self.onError = onError
         self.settingsOpener = settingsOpener
         self.settingsFrameProvider = settingsFrameProvider ?? { settingsWindowLocator.windowFrame() }
-        self.recoveryPresenter = recoveryPresenter
-        self.relaunchScheduler = relaunchScheduler
-        self.terminate = terminate
     }
 
     var isVisible: Bool {
@@ -69,14 +52,17 @@ final class ScreenRecordingGuideController: ScreenRecordingGuiding {
     func show() {
         model.recheckAccess()
         guard model.state == .required else {
-            completeSetup()
+            close()
+            // An explicit setup request can follow a capture denial despite a positive preflight.
+            openPrivacySettings()
             return
         }
-        isWaitingForDropAuthorization = false
+        accessRecheckDeadline = nil
         makeWindowIfNeeded()
-        render()
+        viewController?.render(model)
         openPrivacySettings()
         startTrackingSettingsWindow()
+        startMonitoringSettingsClicks()
     }
 
     func applicationDidBecomeActive() {
@@ -94,79 +80,65 @@ final class ScreenRecordingGuideController: ScreenRecordingGuiding {
         updateVisibility()
     }
 
-    func resumeLookup() {
-        model.recheckAccess()
-        guard model.state == .granted else {
-            show()
-            return
-        }
-        close()
-        onResumeLookup()
-    }
-
-    func relaunch() {
-        model.recheckAccess()
-        guard model.state == .granted, let appURL else {
-            show()
-            return
-        }
-        do {
-            try relaunchScheduler(appURL)
-            terminate()
-        } catch {
-            onError(error)
-        }
-    }
-
     func hideForDrag() {
         isDragging = true
         window?.orderOut(nil)
     }
 
-    func dragDidEnd(completed: Bool) {
+    func dragDidEnd(copied: Bool) {
+        guard isDragging else { return }
         isDragging = false
-        isWaitingForDropAuthorization = completed
-        if !completed {
-            updateVisibility()
-        }
+        // Any app can accept the file. Give Settings time to present authentication.
+        accessRecheckDeadline = copied ? ContinuousClock.now + Self.accessUpdateDelay : nil
+        refresh()
     }
 
     func close() {
+        if let settingsClickMonitor {
+            NSEvent.removeMonitor(settingsClickMonitor)
+            self.settingsClickMonitor = nil
+        }
         trackingTimer?.invalidate()
         trackingTimer = nil
         isDragging = false
-        isWaitingForDropAuthorization = false
+        accessRecheckDeadline = nil
         window?.close()
         window = nil
         viewController = nil
     }
 
     private func refresh() {
-        model.recheckAccess()
-        guard model.state == .required else {
-            completeSetup()
-            return
-        }
-        render()
+        guard window != nil else { return }
+        guard !finishIfAccessGranted() else { return }
         updateVisibility()
     }
 
-    private func completeSetup() {
+    private func finishIfAccessGranted() -> Bool {
+        model.recheckAccess()
+        guard model.state == .granted else { return false }
         close()
-        recoveryPresenter(
-            appURL != nil,
-            { [weak self] in self?.resumeLookup() },
-            { [weak self] in self?.relaunch() }
-        )
+        return true
     }
 
     private func updateVisibility() {
-        guard window != nil, !isDragging, !isWaitingForDropAuthorization else {
+        guard window != nil, !isDragging else {
             return
         }
         guard let settingsFrame = settingsFrameProvider() else {
+            if accessRecheckDeadline != nil {
+                // Access can update shortly after the authentication window closes.
+                accessRecheckDeadline = ContinuousClock.now + Self.accessUpdateDelay
+            }
             window?.orderOut(nil)
             return
+        }
+        if let deadline = accessRecheckDeadline {
+            if ContinuousClock.now >= deadline {
+                accessRecheckDeadline = nil
+                guard !finishIfAccessGranted() else { return }
+            } else if !isVisible {
+                return
+            }
         }
         window?.showBesidePrivacySettings(settingsFrame: settingsFrame)
     }
@@ -177,11 +149,26 @@ final class ScreenRecordingGuideController: ScreenRecordingGuiding {
         }
         let timer = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in
             Task { @MainActor in
-                self?.refresh()
+                self?.updateVisibility()
             }
         }
         RunLoop.main.add(timer, forMode: .common)
         trackingTimer = timer
+    }
+
+    private func startMonitoringSettingsClicks() {
+        guard settingsClickMonitor == nil else { return }
+        settingsClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
+            MainActor.assumeIsolated {
+                self?.settingsMouseDown(event)
+            }
+        }
+    }
+
+    func settingsMouseDown(_ event: NSEvent) {
+        guard window != nil, !isDragging, let point = event.cgEvent?.unflippedLocation,
+              settingsFrameProvider()?.contains(point) == true else { return }
+        accessRecheckDeadline = ContinuousClock.now + Self.accessUpdateDelay
     }
 
     private func makeWindowIfNeeded() {
@@ -193,18 +180,10 @@ final class ScreenRecordingGuideController: ScreenRecordingGuiding {
             actions: ScreenRecordingGuideViewController.Actions(
                 close: { [weak self] in self?.close() },
                 dragStarted: { [weak self] in self?.hideForDrag() },
-                dragEnded: { [weak self] completed in self?.dragDidEnd(completed: completed) }
+                dragEnded: { [weak self] copied in self?.dragDidEnd(copied: copied) }
             )
         )
         self.viewController = viewController
         window = ScreenRecordingGuidePanel(contentViewController: viewController)
-    }
-
-    private func render() {
-        _ = viewController?.view
-        if let viewController {
-            viewController.render(model)
-            window?.setContentSize(viewController.view.fittingSize)
-        }
     }
 }

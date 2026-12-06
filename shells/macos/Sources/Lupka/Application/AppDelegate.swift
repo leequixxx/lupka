@@ -12,7 +12,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let onError: (Error) -> Void
     private let screenRecordingGuide: (any ScreenRecordingGuiding)?
     private let welcome: (any WelcomePresenting)?
-    private let onboardingStore: (any OnboardingStoring)?
+    private let screenCapturePermission: ScreenCapturePermission
+    private let isWelcomeOnLaunchEnabled: Bool
     private let statusItem: StatusItemController
 
     init(
@@ -22,14 +23,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         providerKeyAuthorizer: (() async throws -> Void)? = nil,
         screenRecordingGuide: (any ScreenRecordingGuiding)? = nil,
         welcome: (any WelcomePresenting)? = nil,
-        onboardingStore: (any OnboardingStoring)? = nil
+        screenCapturePermission: ScreenCapturePermission = ScreenCapturePermission(),
+        isWelcomeOnLaunchEnabled: Bool = true
     ) {
         self.coordinator = coordinator
         self.onError = onError
         self.popup = popup
         self.screenRecordingGuide = screenRecordingGuide
         self.welcome = welcome
-        self.onboardingStore = onboardingStore
+        self.screenCapturePermission = screenCapturePermission
+        self.isWelcomeOnLaunchEnabled = isWelcomeOnLaunchEnabled
         let onScreenRecordingSetup: (() -> Void)?
         if let welcome {
             onScreenRecordingSetup = { welcome.show() }
@@ -62,13 +65,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func presentWelcomeIfNeeded() {
-        if let welcome, let onboardingStore, !onboardingStore.hasPresentedWelcome {
-            welcome.show()
-            onboardingStore.markWelcomePresented()
-        }
+        guard let welcome, isWelcomeOnLaunchEnabled, !screenCapturePermission.hasAccess() else { return }
+        welcome.show()
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
+        welcome?.refreshScreenRecordingAccess()
         screenRecordingGuide?.applicationDidBecomeActive()
     }
 

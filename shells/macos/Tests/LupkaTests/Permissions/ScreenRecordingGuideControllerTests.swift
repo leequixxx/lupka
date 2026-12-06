@@ -6,10 +6,15 @@ import Testing
 private let testSettingsFrame = CGRect(x: 100, y: 200, width: 800, height: 600)
 
 @Test @MainActor
-func guideShowsOnlyWhileSystemSettingsIsActiveAndVisible() {
+func guideTracksSettingsVisibilityWithoutPollingScreenRecordingAccess() async throws {
     var settingsFrame: CGRect?
     var settingsCount = 0
+    var permissionChecks = 0
     let controller = makeGuide(
+        isGranted: {
+            permissionChecks += 1
+            return false
+        },
         settingsFrameProvider: { settingsFrame },
         settingsOpener: { _ in
             settingsCount += 1
@@ -23,8 +28,12 @@ func guideShowsOnlyWhileSystemSettingsIsActiveAndVisible() {
     #expect(controller.isVisible == false)
 
     settingsFrame = testSettingsFrame
-    controller.applicationDidBecomeActive()
+    let deadline = ContinuousClock.now + .seconds(3)
+    while !controller.isVisible && ContinuousClock.now < deadline {
+        try await Task.sleep(for: .milliseconds(50))
+    }
     #expect(controller.isVisible)
+    #expect(permissionChecks == 1)
 
     settingsFrame = nil
     controller.applicationDidBecomeActive()
@@ -32,39 +41,83 @@ func guideShowsOnlyWhileSystemSettingsIsActiveAndVisible() {
 }
 
 @Test @MainActor
-func grantClosesAttachedGuideAndRecoveryResumesOriginalLookup() {
-    var isGranted = false
-    var recoveryCount = 0
-    var resumeCount = 0
-    var recoveryResume: (() -> Void)?
+func explicitSetupStillOpensSettingsWithAPositivePreflight() {
+    var openedURLs: [URL] = []
     let controller = makeGuide(
-        isGranted: { isGranted },
-        onResumeLookup: { resumeCount += 1 },
-        recoveryPresenter: { _, onResume, _ in
-            recoveryCount += 1
-            recoveryResume = onResume
+        isGranted: { true },
+        settingsOpener: { url in
+            openedURLs.append(url)
+            return true
         }
     )
+    defer { controller.close() }
+
+    controller.show()
+
+    #expect(openedURLs == [ScreenRecordingGuideModel.privacySettingsURL])
+}
+
+@Test @MainActor
+func resizingSettingsKeepsGuideVisible() {
+    var settingsFrame = testSettingsFrame
+    let controller = makeGuide(settingsFrameProvider: { settingsFrame })
+    controller.show()
+    defer { controller.close() }
+    #expect(controller.isVisible)
+
+    settingsFrame = testSettingsFrame.insetBy(dx: 60, dy: 20)
+    controller.applicationDidBecomeActive()
+    #expect(controller.isVisible)
+}
+
+@Test @MainActor
+func grantClosesAttachedGuide() {
+    var isGranted = false
+    let controller = makeGuide(isGranted: { isGranted })
+    defer { controller.close() }
     controller.show()
     #expect(controller.isVisible)
 
     isGranted = true
     controller.applicationDidBecomeActive()
 
-    #expect(recoveryCount == 1)
     #expect(controller.isVisible == false)
-    recoveryResume?()
-    #expect(resumeCount == 1)
 }
 
 @Test @MainActor
-func dragAndDropNeverRestoresPanelOverAuthentication() {
+func clickingSettingsRechecksAccessWithoutSwitchingApps() async throws {
     var isGranted = false
-    var recoveryCount = 0
-    let controller = makeGuide(
-        isGranted: { isGranted },
-        recoveryPresenter: { _, _, _ in recoveryCount += 1 }
-    )
+    let controller = makeGuide(isGranted: { isGranted })
+    controller.show()
+    defer { controller.close() }
+    #expect(controller.isVisible)
+
+    let screen = try #require(NSScreen.screens.first)
+    let quartzClick = try #require(CGEvent(
+        mouseEventSource: nil,
+        mouseType: .leftMouseDown,
+        mouseCursorPosition: CGPoint(
+            x: testSettingsFrame.midX,
+            y: screen.frame.height - testSettingsFrame.midY
+        ),
+        mouseButton: .left
+    ))
+    let event = try #require(NSEvent(cgEvent: quartzClick))
+    controller.settingsMouseDown(event)
+    #expect(controller.isVisible)
+    isGranted = true
+
+    let deadline = ContinuousClock.now + .seconds(3)
+    while controller.isVisible && ContinuousClock.now < deadline {
+        try await Task.sleep(for: .milliseconds(50))
+    }
+    #expect(!controller.isVisible)
+}
+
+@Test @MainActor
+func guideStaysHiddenWhileDraggingAndCompletesWhenAccessIsGranted() {
+    var isGranted = false
+    let controller = makeGuide(isGranted: { isGranted })
     defer { controller.close() }
     controller.show()
 
@@ -72,39 +125,67 @@ func dragAndDropNeverRestoresPanelOverAuthentication() {
     controller.applicationDidBecomeActive()
     #expect(controller.isVisible == false)
 
-    controller.dragDidEnd(completed: false)
+    controller.dragDidEnd(copied: false)
     #expect(controller.isVisible)
 
     controller.hideForDrag()
-    controller.dragDidEnd(completed: true)
+    controller.dragDidEnd(copied: true)
     controller.applicationDidBecomeActive()
     #expect(controller.isVisible == false)
 
     isGranted = true
     controller.applicationDidBecomeActive()
-    #expect(recoveryCount == 1)
     #expect(controller.isVisible == false)
 }
 
-@Test @MainActor
-func recoveryOffersTestableRelaunch() {
-    var recoveryRelaunch: (() -> Void)?
-    var scheduledURLs: [URL] = []
-    var terminateCount = 0
-    let appURL = URL(fileURLWithPath: "/Applications/Lupka.app")
-    let controller = makeGuide(
-        isGranted: { true },
-        appURL: appURL,
-        recoveryPresenter: { _, _, onRelaunch in recoveryRelaunch = onRelaunch },
-        relaunchScheduler: { scheduledURLs.append($0) },
-        terminate: { terminateCount += 1 }
-    )
-
+@Test(arguments: [false, true]) @MainActor
+func dropWithoutScreenRecordingAccessRestoresGuide(leftSettings: Bool) async throws {
+    var settingsFrame: CGRect? = testSettingsFrame
+    let controller = makeGuide(settingsFrameProvider: { settingsFrame })
     controller.show()
-    recoveryRelaunch?()
+    defer { controller.close() }
 
-    #expect(scheduledURLs == [appURL])
-    #expect(terminateCount == 1)
+    controller.hideForDrag()
+    settingsFrame = leftSettings ? nil : testSettingsFrame
+    controller.dragDidEnd(copied: true)
+    #expect(!controller.isVisible)
+
+    settingsFrame = testSettingsFrame
+    let deadline = ContinuousClock.now + .seconds(3)
+    while !controller.isVisible && ContinuousClock.now < deadline {
+        try await Task.sleep(for: .milliseconds(50))
+    }
+
+    #expect(controller.isVisible)
+}
+
+@Test @MainActor
+func guideStaysHiddenUntilAccessIsGrantedAfterAuthentication() async throws {
+    var settingsFrame: CGRect? = testSettingsFrame
+    var isGranted = false
+    let controller = makeGuide(
+        isGranted: { isGranted },
+        settingsFrameProvider: { settingsFrame }
+    )
+    controller.show()
+    defer { controller.close() }
+
+    controller.hideForDrag()
+    settingsFrame = nil
+    controller.dragDidEnd(copied: true)
+    try await Task.sleep(for: .milliseconds(1_100))
+    controller.applicationDidBecomeActive()
+
+    settingsFrame = testSettingsFrame
+    controller.applicationDidBecomeActive()
+    #expect(!controller.isVisible)
+
+    isGranted = true
+    controller.applicationDidBecomeActive()
+    #expect(!controller.isVisible)
+    isGranted = false
+    controller.applicationDidBecomeActive()
+    #expect(!controller.isVisible)
 }
 
 @Test
@@ -157,24 +238,16 @@ func guideStaysAboveDockWhenThereIsLittleRoomBelowSettings() {
 private func makeGuide(
     isGranted: @escaping () -> Bool = { false },
     appURL: URL? = URL(fileURLWithPath: "/Applications/Lupka.app"),
-    onResumeLookup: @escaping () -> Void = {},
     settingsFrameProvider: @escaping () -> CGRect? = { testSettingsFrame },
-    settingsOpener: @escaping (URL) -> Bool = { _ in true },
-    recoveryPresenter: @escaping ScreenRecordingGuideController.RecoveryPresenter = { _, _, _ in },
-    relaunchScheduler: @escaping (URL) throws -> Void = { _ in },
-    terminate: @escaping () -> Void = {}
+    settingsOpener: @escaping (URL) -> Bool = { _ in true }
 ) -> ScreenRecordingGuideController {
     ScreenRecordingGuideController(
         model: ScreenRecordingGuideModel(
             permission: ScreenCapturePermission(preflight: isGranted)
         ),
         appURL: appURL,
-        onResumeLookup: onResumeLookup,
         onError: { Issue.record("Unexpected guide error: \($0)") },
         settingsOpener: settingsOpener,
-        settingsFrameProvider: settingsFrameProvider,
-        recoveryPresenter: recoveryPresenter,
-        relaunchScheduler: relaunchScheduler,
-        terminate: terminate
+        settingsFrameProvider: settingsFrameProvider
     )
 }

@@ -52,17 +52,30 @@ let imagesDirectoryURL = environment["LUPKA_BACKLOG_IMAGES_DIR"].map {
     URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath)
 } ?? backlogURL.deletingLastPathComponent().appendingPathComponent("Images")
 let backlog = MarkdownBacklog(backlogURL: backlogURL, imagesDirectoryURL: imagesDirectoryURL)
+let bundleURL = Bundle.main.bundleURL
+let installedAppURL = bundleURL.pathExtension == "app" ? bundleURL : nil
+let screenCapturePermission = ScreenCapturePermission()
+let screenRecordingGuide = ScreenRecordingGuideController(
+    model: ScreenRecordingGuideModel(permission: screenCapturePermission),
+    appURL: installedAppURL,
+    onError: presentError
+)
+let welcomeController = WelcomeWindowController(
+    onScreenRecordingSetup: screenRecordingGuide.show,
+    isScreenRecordingGranted: screenCapturePermission.hasAccess,
+    onScreenRecordingGranted: screenRecordingGuide.close
+)
 let popupController = PopupController(
     saveHandler: { capture, selection, translation in
         try backlog.save(capture: capture, selection: selection, translation: translation)
     },
     containsLemma: { lemma in
         (try? backlog.contains(lemma: lemma)) ?? false
-    }
+    },
+    onScreenRecordingSetup: screenRecordingGuide.show
 )
-var screenRecordingGuide: ScreenRecordingGuideController!
 let coordinator = LookupCoordinator(
-    capturer: ScreenCaptureService(),
+    capturer: ScreenCaptureService(permission: screenCapturePermission),
     pointerLocator: PointerLocator(),
     lookupFlow: OCRLookupFlow(
         recognitionLanguages: activeProfileRecognitionLanguages,
@@ -82,41 +95,19 @@ let coordinator = LookupCoordinator(
     sourceApp: {
         NSWorkspace.shared.frontmostApplication?.localizedName ?? ""
     },
-    onError: { error in
-        popupController.showError(error)
+    onCaptureSucceeded: {
+        screenRecordingGuide.close()
+        welcomeController.refreshScreenRecordingAccess()
     },
-    onScreenRecordingDenied: {
-        screenRecordingGuide.show()
+    onError: { error in
+        welcomeController.refreshScreenRecordingAccess()
+        popupController.showError(error)
     },
     popup: popupController,
     onOCRPopupPresented: { milliseconds in
         writeDiagnostic("OCR popup presented in \(milliseconds) ms.")
     }
 )
-let bundleURL = Bundle.main.bundleURL
-let installedAppURL = bundleURL.pathExtension == "app" ? bundleURL : nil
-let screenCapturePermission = ScreenCapturePermission()
-screenRecordingGuide = ScreenRecordingGuideController(
-    model: ScreenRecordingGuideModel(permission: screenCapturePermission),
-    appURL: installedAppURL,
-    onResumeLookup: {
-        Task {
-            await coordinator.resumeLookup()
-        }
-    },
-    onError: presentError
-)
-let welcomeController = WelcomeWindowController(
-    onScreenRecordingSetup: {
-        screenRecordingGuide.show()
-    },
-    isScreenRecordingGranted: {
-        screenCapturePermission.preflight()
-    }
-)
-let onboardingStore: (any OnboardingStoring)? = environment["LUPKA_DISABLE_ONBOARDING"] == "1"
-    ? nil
-    : UserDefaultsOnboardingStore()
 let delegate = AppDelegate(
     coordinator: coordinator,
     onError: presentError,
@@ -124,7 +115,8 @@ let delegate = AppDelegate(
     providerKeyAuthorizer: providerKeyAuthorizer,
     screenRecordingGuide: screenRecordingGuide,
     welcome: welcomeController,
-    onboardingStore: onboardingStore
+    screenCapturePermission: screenCapturePermission,
+    isWelcomeOnLaunchEnabled: environment["LUPKA_DISABLE_ONBOARDING"] != "1"
 )
 application.delegate = delegate
 application.run()

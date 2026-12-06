@@ -1,5 +1,4 @@
 import AppKit
-import Foundation
 import Testing
 
 @testable import Lupka
@@ -11,52 +10,87 @@ final class StubWelcome: WelcomePresenting {
     func show() {
         showCount += 1
     }
-}
 
-final class StubOnboardingStore: OnboardingStoring {
-    private(set) var hasPresentedWelcome = false
-    private(set) var presentationCount = 0
-
-    func markWelcomePresented() {
-        hasPresentedWelcome = true
-        presentationCount += 1
-    }
-}
-
-@Test
-func welcomeIsPresentedOnlyOnce() {
-    let suiteName = "io.lupka.tests.onboarding.\(UUID().uuidString)"
-    let defaults = UserDefaults(suiteName: suiteName)!
-    defer { defaults.removePersistentDomain(forName: suiteName) }
-    let store = UserDefaultsOnboardingStore(defaults: defaults)
-
-    #expect(store.hasPresentedWelcome == false)
-    store.markWelcomePresented()
-    #expect(store.hasPresentedWelcome)
+    func refreshScreenRecordingAccess() {}
 }
 
 @Test @MainActor
-func appDelegatePresentsWelcomeOnlyOnFirstLaunch() {
+func appDelegatePresentsWelcomeOnEachLaunchWhileScreenRecordingIsMissing() {
     let welcome = StubWelcome()
-    let store = StubOnboardingStore()
+    var isGranted = false
     let coordinator = LookupCoordinator(
         capturer: StubCapturer(result: .failure(ScreenCaptureError.permissionDenied)),
         pointerLocator: StubPointerLocator(displayID: 7),
         lookupFlow: RecordingLookupFlow(),
         onError: { _ in }
     )
-    let delegate = AppDelegate(
-        coordinator: coordinator,
-        onError: { _ in },
-        welcome: welcome,
-        onboardingStore: store
+    func launch(isWelcomeOnLaunchEnabled: Bool = true) {
+        let delegate = AppDelegate(
+            coordinator: coordinator,
+            onError: { _ in },
+            welcome: welcome,
+            screenCapturePermission: ScreenCapturePermission(preflight: { isGranted }),
+            isWelcomeOnLaunchEnabled: isWelcomeOnLaunchEnabled
+        )
+        delegate.presentWelcomeIfNeeded()
+    }
+
+    launch()
+    launch()
+    #expect(welcome.showCount == 2)
+
+    launch(isWelcomeOnLaunchEnabled: false)
+    #expect(welcome.showCount == 2)
+
+    isGranted = true
+    launch()
+    #expect(welcome.showCount == 2)
+}
+
+@Test @MainActor
+func returningFromSettingsUpdatesWelcomeAndClosesTheGuide() throws {
+    var isGranted = false
+    let permission = ScreenCapturePermission(preflight: { isGranted })
+    let guide = ScreenRecordingGuideController(
+        model: ScreenRecordingGuideModel(permission: permission),
+        appURL: nil,
+        onError: { Issue.record("Unexpected setup error: \($0)") },
+        settingsOpener: { _ in true },
+        settingsFrameProvider: { CGRect(x: 100, y: 200, width: 800, height: 600) }
     )
+    guide.show()
+    defer { guide.close() }
+    #expect(guide.isVisible)
+    let controller = WelcomeWindowController(
+        onScreenRecordingSetup: {},
+        isScreenRecordingGranted: permission.hasAccess,
+        onScreenRecordingGranted: guide.close
+    )
+    let delegate = AppDelegate(
+        coordinator: LookupCoordinator(
+            capturer: StubCapturer(result: .failure(ScreenCaptureError.permissionDenied)),
+            pointerLocator: StubPointerLocator(displayID: 7),
+            lookupFlow: RecordingLookupFlow(),
+            onError: { _ in }
+        ),
+        onError: { _ in },
+        welcome: controller,
+        screenCapturePermission: permission
+    )
+    controller.show()
+    defer { controller.close() }
+    let window = try #require(controller.window)
+    let welcome = try #require(window.contentViewController as? WelcomeViewController)
+    let step = try #require(welcome.stepViews.first)
+    #expect(step.isEnabled)
 
-    delegate.presentWelcomeIfNeeded()
-    delegate.presentWelcomeIfNeeded()
+    isGranted = true
+    delegate.applicationDidBecomeActive(Notification(name: NSApplication.didBecomeActiveNotification))
 
-    #expect(welcome.showCount == 1)
-    #expect(store.presentationCount == 1)
+    #expect(controller.window === window)
+    #expect(!step.isEnabled)
+    #expect(step.iconView.contentTintColor == .systemGreen)
+    #expect(!guide.isVisible)
 }
 
 @Test @MainActor
@@ -155,4 +189,55 @@ func grantedWelcomeDoesNotReopenScreenRecordingSetup() {
 
     #expect(setupCount == 0)
     #expect(controller.isVisible)
+}
+
+@Test(arguments: [false, true]) @MainActor
+func openWelcomeEnablesTheSetupButtonAfterDenial(preflightStillGranted: Bool) throws {
+    var isGranted = true
+    let permission = ScreenCapturePermission(preflight: { isGranted })
+    var setupCount = 0
+    let controller = WelcomeWindowController(
+        onScreenRecordingSetup: { setupCount += 1 },
+        isScreenRecordingGranted: permission.hasAccess
+    )
+    controller.show()
+    defer { controller.close() }
+    let window = try #require(controller.window)
+    let welcome = try #require(window.contentViewController as? WelcomeViewController)
+    let step = try #require(welcome.stepViews.first)
+    #expect(!step.isEnabled)
+
+    if preflightStillGranted {
+        permission.recordCaptureDenied()
+    } else {
+        isGranted = false
+    }
+    controller.refreshScreenRecordingAccess()
+
+    #expect(controller.window === window)
+    #expect(step.isEnabled)
+    #expect(step.textLabel.stringValue.contains(WelcomeViewController.steps[0].subtitle))
+    #expect(step.iconView.contentTintColor == .labelColor)
+
+    welcome.view.layoutSubtreeIfNeeded()
+    let location = step.convert(NSPoint(x: step.bounds.midX, y: step.bounds.midY), to: nil)
+    window.becomeKey()
+    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+        let event = try #require(NSEvent.mouseEvent(
+            with: type,
+            location: location,
+            modifierFlags: [],
+            timestamp: 0,
+            windowNumber: window.windowNumber,
+            context: nil,
+            eventNumber: 0,
+            clickCount: 1,
+            pressure: type == .leftMouseDown ? 1 : 0
+        ))
+        window.sendEvent(event)
+    }
+    #expect(setupCount == 1)
+    #expect(controller.window == nil)
+    controller.show()
+    #expect(controller.window !== window)
 }

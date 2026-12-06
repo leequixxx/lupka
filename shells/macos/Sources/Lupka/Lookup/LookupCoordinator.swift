@@ -18,26 +18,20 @@ final class LookupCoordinator {
     private let pointerLocator: any PointerLocating
     private let lookupFlow: any LookupFlow
     private let sourceApp: () -> String
+    private let onCaptureSucceeded: () -> Void
     private let onError: (Error) -> Void
-    private let onScreenRecordingDenied: (() -> Void)?
     private let popup: (any PopupDismissing)?
     private let onOCRPopupPresented: (UInt64) -> Void
     private let now: () -> UInt64
     private var isLookupInProgress = false
-    private var pendingLookup: PendingLookup?
-
-    private struct PendingLookup {
-        let sourceApp: String
-        let pointer: PointerSnapshot
-    }
 
     init(
         capturer: any ScreenCapturing,
         pointerLocator: any PointerLocating,
         lookupFlow: any LookupFlow,
         sourceApp: @escaping () -> String = { "" },
+        onCaptureSucceeded: @escaping () -> Void = {},
         onError: @escaping (Error) -> Void,
-        onScreenRecordingDenied: (() -> Void)? = nil,
         popup: (any PopupDismissing)? = nil,
         onOCRPopupPresented: @escaping (UInt64) -> Void = { _ in },
         now: @escaping () -> UInt64 = { DispatchTime.now().uptimeNanoseconds }
@@ -46,8 +40,8 @@ final class LookupCoordinator {
         self.pointerLocator = pointerLocator
         self.lookupFlow = lookupFlow
         self.sourceApp = sourceApp
+        self.onCaptureSucceeded = onCaptureSucceeded
         self.onError = onError
-        self.onScreenRecordingDenied = onScreenRecordingDenied
         self.popup = popup
         self.onOCRPopupPresented = onOCRPopupPresented
         self.now = now
@@ -56,59 +50,36 @@ final class LookupCoordinator {
     func handleHotKey() async {
         if let popup, popup.isVisible {
             popup.dismiss()
-            pendingLookup = nil
             return
         }
         guard !isLookupInProgress else {
             return
         }
 
-        let pending: PendingLookup
-        do {
-            pending = PendingLookup(sourceApp: sourceApp(), pointer: try pointerLocator.pointer())
-        } catch {
-            onError(error)
-            return
-        }
-        await performLookup(pending)
-    }
-
-    func resumeLookup() async {
-        guard !isLookupInProgress, let pendingLookup else {
-            return
-        }
-        await performLookup(pendingLookup)
-    }
-
-    private func performLookup(_ pending: PendingLookup) async {
         isLookupInProgress = true
         defer { isLookupInProgress = false }
-        let lookupStartedAt = now()
 
         do {
+            let sourceAppName = sourceApp()
+            let pointer = try pointerLocator.pointer()
+            let lookupStartedAt = now()
             let displays = try await capturer.capture()
-            guard displays.contains(where: { $0.displayID == pending.pointer.displayID }) else {
+            if !displays.isEmpty {
+                onCaptureSucceeded()
+            }
+            guard displays.contains(where: { $0.displayID == pointer.displayID }) else {
                 throw LookupCaptureError.pointerDisplayNotCaptured
             }
             let capture = LookupCapture(
                 displays: displays,
-                pointer: pending.pointer.position,
-                pointerDisplayID: pending.pointer.displayID,
-                sourceApp: pending.sourceApp
+                pointer: pointer.position,
+                pointerDisplayID: pointer.displayID,
+                sourceApp: sourceAppName
             )
             try await lookupFlow.lookup(capture) {
                 onOCRPopupPresented((now() - lookupStartedAt) / 1_000_000)
             }
-            pendingLookup = nil
-        } catch ScreenCaptureError.permissionDenied {
-            pendingLookup = pending
-            if let onScreenRecordingDenied {
-                onScreenRecordingDenied()
-            } else {
-                onError(ScreenCaptureError.permissionDenied)
-            }
         } catch {
-            pendingLookup = nil
             onError(error)
         }
     }

@@ -1,6 +1,7 @@
 import AppKit
 import CoreGraphics
 import LupkaCore
+import SwiftUI
 import Testing
 
 @testable import Lupka
@@ -54,6 +55,54 @@ func translationDoesNotReopenADismissedPopup() throws {
     #expect(controller.isVisible == false)
 }
 
+@Test @MainActor
+func screenRecordingPopupAcceptsTheFirstClick() throws {
+    let permission = ScreenCapturePermission(preflight: { true })
+    permission.recordCaptureDenied()
+    var openedURLs: [URL] = []
+    let guide = ScreenRecordingGuideController(
+        model: ScreenRecordingGuideModel(permission: permission),
+        appURL: nil,
+        onError: { Issue.record("Unexpected setup error: \($0)") },
+        settingsOpener: {
+            openedURLs.append($0)
+            return true
+        },
+        settingsFrameProvider: { nil }
+    )
+    defer { guide.close() }
+    let controller = PopupController(onScreenRecordingSetup: guide.show)
+    defer { controller.dismiss() }
+    controller.showError(ScreenCaptureError.permissionDenied)
+    let model = try #require(controller.model)
+    let panel = try #require(NSApplication.shared.windows.first { window in
+        (window.contentView as? NSHostingView<PopupView>)?.rootView.model === model
+    } as? PopupPanel)
+    let content = try #require(panel.contentView)
+    content.layoutSubtreeIfNeeded()
+
+    #expect(!panel.isKeyWindow)
+    #expect(!panel.becomesKeyOnlyIfNeeded)
+    let location = CGPoint(x: 60, y: 25)
+    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+        let event = try #require(NSEvent.mouseEvent(
+            with: type,
+            location: location,
+            modifierFlags: [],
+            timestamp: 0,
+            windowNumber: panel.windowNumber,
+            context: nil,
+            eventNumber: 0,
+            clickCount: 1,
+            pressure: type == .leftMouseDown ? 1 : 0
+        ))
+        #expect(content.acceptsFirstMouse(for: event))
+        panel.sendEvent(event)
+    }
+
+    #expect(openedURLs == [ScreenRecordingGuideModel.privacySettingsURL])
+    #expect(!controller.isVisible)
+}
 
 private func makePopupControllerCapture() throws -> LookupCapture {
     LookupCapture(
