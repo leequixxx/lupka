@@ -17,8 +17,9 @@ Require games to use borderless or windowed fullscreen. Do not support exclusive
 
 - Users may need to change a game’s display mode before lookup can work.
 - Exclusive fullscreen is an explicit compatibility limitation rather than an application bug.
-- Dismissing the popup leaves keyboard input with the source application unless the user deliberately interacted with another window.
+- Dismissing the popup leaves keyboard input with the source application unless the user deliberately interacted with another window. Escape is consumed while the popup is visible instead of also reaching the source application.
 
 ## Validation
 
-- 2026-12-06, macOS 27.2.1 on arm64: in native fullscreen Terminal, lookup kept the active Space unchanged and Terminal frontmost, with the popup visible at window level 1000. After popup dismissal, Terminal received keyboard input.
+- 2026-12-06, macOS 27.2.1 on arm64: in native fullscreen Terminal, lookup kept the active Space unchanged and Terminal frontmost, with the popup visible at window level 1000. After popup dismissal, Terminal received keyboard input. Escape closed the popup without reaching another application, and a cursor hidden before lookup became visible over the popup.
+- On the same system, CrossOver 26.3 presented GTA IV as a 2560-by-1080 full-display window at window level 27. Interactive lookup confirmed popup visibility above the game.
