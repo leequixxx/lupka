@@ -45,6 +45,6 @@ final class ScreenRecordingGuideModel {
     }
 
     func recheckAccess() {
-        state = permission.preflight() ? .granted : .required
+        state = permission.hasAccess() ? .granted : .required
     }
 }
