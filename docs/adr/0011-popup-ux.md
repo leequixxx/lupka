@@ -11,8 +11,8 @@ Lookup is a brief interaction layered over another application. The popup must p
 
 The popup:
 
-- appears near the cursor and does not steal focus;
-- closes with Esc, ✕, or the same hotkey again;
+- appears near the cursor, shows a visible arrow cursor while open, and does not steal focus;
+- closes with Esc, ✕, or the same hotkey again; Esc is consumed while the popup is visible so the source application does not also receive it;
 - uses the state sequence `loading → translated → saved / already-saved / error`;
 - auto-hides errors after approximately 2.5 seconds;
 - provides “＋ Add to backlog,” “remember this window,” and ✕ actions;

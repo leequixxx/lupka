@@ -24,6 +24,7 @@ final class PopupController: PopupPresenting {
     private let onScreenRecordingSetup: (() -> Void)?
     private var panel: PopupPanel?
     private(set) var model: PopupModel?
+    private var escapeHotKey: CarbonHotKey?
     private var escapeMonitor: Any?
 
     init(
@@ -77,6 +78,8 @@ final class PopupController: PopupPresenting {
     }
 
     func dismiss() {
+        escapeHotKey?.stop()
+        escapeHotKey = nil
         if let escapeMonitor {
             NSEvent.removeMonitor(escapeMonitor)
             self.escapeMonitor = nil
@@ -129,12 +132,21 @@ final class PopupController: PopupPresenting {
             panel.becomesKeyOnlyIfNeeded = false
         }
         self.panel = panel
-        escapeMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard event.keyCode == 53 else {
-                return
-            }
-            Task { @MainActor in
-                self?.dismiss()
+        let escapeHotKey = CarbonHotKey(definition: .escape) { [weak self] in
+            self?.dismiss()
+        }
+        self.escapeHotKey = escapeHotKey
+        do {
+            try escapeHotKey.start()
+        } catch {
+            self.escapeHotKey = nil
+            escapeMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
+                guard event.keyCode == 53 else {
+                    return
+                }
+                Task { @MainActor in
+                    self?.dismiss()
+                }
             }
         }
         panel.show(near: pointer)
