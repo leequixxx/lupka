@@ -21,16 +21,19 @@ final class PopupController: PopupPresenting {
 
     private let saveHandler: SaveHandler?
     private let containsLemma: (String) -> Bool
+    private let onScreenRecordingSetup: (() -> Void)?
     private var panel: PopupPanel?
-    private var model: PopupModel?
+    private(set) var model: PopupModel?
     private var escapeMonitor: Any?
 
     init(
         saveHandler: SaveHandler? = nil,
-        containsLemma: @escaping (String) -> Bool = { _ in false }
+        containsLemma: @escaping (String) -> Bool = { _ in false },
+        onScreenRecordingSetup: (() -> Void)? = nil
     ) {
         self.saveHandler = saveHandler
         self.containsLemma = containsLemma
+        self.onScreenRecordingSetup = onScreenRecordingSetup
     }
 
     var isVisible: Bool {
@@ -57,6 +60,12 @@ final class PopupController: PopupPresenting {
     }
 
     func showError(_ error: Error) {
+        if case ScreenCaptureError.permissionDenied = error, let onScreenRecordingSetup {
+            let model = makeModel()
+            model.showScreenRecordingRequired(using: onScreenRecordingSetup)
+            present(model, near: NSEvent.mouseLocation)
+            return
+        }
         if let model, isVisible {
             model.showError(error)
             return
@@ -107,7 +116,7 @@ final class PopupController: PopupPresenting {
         dismiss()
         self.model = model
 
-        let contentView = NSHostingView(rootView: PopupView(model: model))
+        let contentView = PopupHostingView(rootView: PopupView(model: model))
         contentView.frame = NSRect(origin: .zero, size: contentView.fittingSize)
         let panel = PopupPanel(
             contentRect: contentView.frame,
@@ -116,6 +125,9 @@ final class PopupController: PopupPresenting {
                 self?.dismiss()
             }
         )
+        if model.state == .screenRecordingRequired {
+            panel.becomesKeyOnlyIfNeeded = false
+        }
         self.panel = panel
         escapeMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard event.keyCode == 53 else {
@@ -136,5 +148,11 @@ final class PopupController: PopupPresenting {
             fromCoreGraphicsPoint: point,
             primaryScreenHeight: primaryScreen.frame.height
         )
+    }
+}
+
+private final class PopupHostingView: NSHostingView<PopupView> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
+        rootView.model.state == .screenRecordingRequired || super.acceptsFirstMouse(for: event)
     }
 }

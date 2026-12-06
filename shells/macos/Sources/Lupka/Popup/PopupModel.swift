@@ -5,6 +5,7 @@ import LupkaCore
 enum PopupState: Equatable {
     case loading
     case authorizationRequired
+    case screenRecordingRequired
     case translated
     case saved
     case alreadySaved
@@ -40,6 +41,7 @@ final class PopupModel: ObservableObject {
     private let errorDismissalDelay: TimeInterval
     private let onDismiss: (PopupModel) -> Void
     private var authorizationHandler: AuthorizationHandler?
+    private var screenRecordingSetup: (() -> Void)?
     private var errorDismissalTask: Task<Void, Never>?
     private var isInvalidated = false
 
@@ -116,6 +118,19 @@ final class PopupModel: ObservableObject {
         showError(message: error.localizedDescription)
     }
 
+    func showScreenRecordingRequired(using setup: @escaping () -> Void) {
+        guard !isInvalidated else { return }
+        invalidateErrorDismissal()
+        screenRecordingSetup = setup
+        state = .screenRecordingRequired
+    }
+
+    func openScreenRecordingSettings() {
+        guard !isInvalidated, state == .screenRecordingRequired, let screenRecordingSetup else { return }
+        dismiss()
+        screenRecordingSetup()
+    }
+
     func showError(message: String) {
         guard !isInvalidated else {
             return
@@ -145,6 +160,7 @@ final class PopupModel: ObservableObject {
 
     func invalidate() {
         isInvalidated = true
+        screenRecordingSetup = nil
         invalidateErrorDismissal()
     }
 
