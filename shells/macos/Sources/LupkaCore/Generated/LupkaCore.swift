@@ -519,6 +519,22 @@ fileprivate struct FfiConverterUInt32: FfiConverterPrimitive {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterInt32: FfiConverterPrimitive {
+    typealias FfiType = Int32
+    typealias SwiftType = Int32
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Int32 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: Int32, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterDouble: FfiConverterPrimitive {
     typealias FfiType = Double
     typealias SwiftType = Double
@@ -1197,6 +1213,8 @@ enum SinkError: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
     )
     case Io(String
     )
+    case FileAccess(path: String, osCode: Int32?, detail: String
+    )
 
     
 
@@ -1235,6 +1253,11 @@ public struct FfiConverterTypeSinkError: FfiConverterRustBuffer {
         case 3: return .Io(
             try FfiConverterString.read(from: &buf)
             )
+        case 4: return .FileAccess(
+            path: try FfiConverterString.read(from: &buf), 
+            osCode: try FfiConverterOptionInt32.read(from: &buf), 
+            detail: try FfiConverterString.read(from: &buf)
+            )
 
          default: throw UniffiInternalError.unexpectedEnumCase
         }
@@ -1260,6 +1283,13 @@ public struct FfiConverterTypeSinkError: FfiConverterRustBuffer {
         case let .Io(v1):
             writeInt(&buf, Int32(3))
             FfiConverterString.write(v1, into: &buf)
+            
+        
+        case let .FileAccess(path,osCode,detail):
+            writeInt(&buf, Int32(4))
+            FfiConverterString.write(path, into: &buf)
+            FfiConverterOptionInt32.write(osCode, into: &buf)
+            FfiConverterString.write(detail, into: &buf)
             
         }
     }
@@ -1383,6 +1413,30 @@ public func FfiConverterTypeTranslationError_lift(_ buf: RustBuffer) throws -> T
 #endif
 @Sendable public func FfiConverterTypeTranslationError_lower(_ value: TranslationError) -> RustBuffer {
     return FfiConverterTypeTranslationError.lower(value)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionInt32: FfiConverterRustBuffer {
+    typealias SwiftType = Int32?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterInt32.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterInt32.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
 }
 
 #if swift(>=5.8)

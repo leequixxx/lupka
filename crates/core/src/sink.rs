@@ -45,6 +45,11 @@ pub enum SinkError {
     InvalidEntry(String),
     InvalidData(String),
     Io(String),
+    FileAccess {
+        path: String,
+        os_code: Option<i32>,
+        detail: String,
+    },
 }
 
 impl fmt::Display for SinkError {
@@ -53,6 +58,9 @@ impl fmt::Display for SinkError {
             Self::InvalidEntry(message) => write!(formatter, "Invalid lookup entry: {message}"),
             Self::InvalidData(message) => write!(formatter, "Invalid backlog data: {message}"),
             Self::Io(message) => write!(formatter, "Backlog storage failed: {message}"),
+            Self::FileAccess { path, detail, .. } => {
+                write!(formatter, "Backlog storage failed: {path}: {detail}")
+            }
         }
     }
 }
@@ -237,5 +245,9 @@ fn sanitize_filename(lemma: &str) -> String {
 }
 
 fn io_error(path: &Path, error: std::io::Error) -> SinkError {
-    SinkError::Io(format!("{}: {error}", path.display()))
+    SinkError::FileAccess {
+        path: path.to_string_lossy().into_owned(),
+        os_code: error.raw_os_error(),
+        detail: error.to_string(),
+    }
 }

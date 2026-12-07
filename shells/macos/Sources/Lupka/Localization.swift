@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import LupkaCore
 
@@ -51,11 +52,38 @@ enum L10n {
             return String(format: localized("The translation provider returned HTTP %@.", in: resources), String(status))
         case TranslationError.InvalidResponse(let detail):
             return String(format: localized("Invalid response from the translation provider: %@", in: resources), localized(detail, in: resources))
-        case SinkError.InvalidEntry(let detail), SinkError.InvalidData(let detail), SinkError.Io(let detail):
-            return String(format: localized("Could not save to the backlog: %@", in: resources), detail)
+        case SinkError.InvalidEntry(let detail):
+            return backlogError(localized(detail, in: resources), in: resources)
+        case SinkError.InvalidData:
+            return backlogError(localized("the backlog file contains invalid data", in: resources), in: resources)
+        case SinkError.Io:
+            return backlogError(localized("the backlog file could not be accessed", in: resources), in: resources)
+        case SinkError.FileAccess(let path, let osCode, _):
+            let reason = localized(backlogIOReason(for: osCode), in: resources)
+            let detail = osCode.map { "\(reason) (\(path), \($0))" } ?? "\(reason) (\(path))"
+            return backlogError(detail, in: resources)
         default:
             return error.localizedDescription
         }
+    }
+
+    private static func backlogIOReason(for osCode: Int32?) -> String {
+        switch osCode ?? 0 {
+        case EACCES, EPERM, EROFS:
+            "check that you have permission to write to the backlog location"
+        case ENOSPC, EDQUOT:
+            "free up space at the backlog location"
+        case ENOENT:
+            "the backlog location does not exist"
+        case ENOTDIR, EISDIR:
+            "check that the backlog path points to a file in a valid folder"
+        default:
+            "the backlog file could not be accessed"
+        }
+    }
+
+    private static func backlogError(_ detail: String, in resources: Bundle) -> String {
+        String(format: localized("Could not save to the backlog: %@", in: resources), detail)
     }
 
     private static func localized(_ key: String, in resources: Bundle) -> String {

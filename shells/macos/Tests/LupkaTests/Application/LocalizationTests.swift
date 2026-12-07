@@ -1,4 +1,5 @@
 import AppKit
+import Darwin
 import Foundation
 import LupkaCore
 import Testing
@@ -46,6 +47,33 @@ func providerErrorsLocalizeBothTheCategoryAndTheCause() {
     #expect(L10n.message(for: timeout, language: "pl") == "Żądanie tłumaczenia nie powiodło się: upłynął limit czasu")
     #expect(L10n.message(for: invalidResponse, language: "es") == "Respuesta no válida del proveedor de traducción: la primera opción de la respuesta no contiene texto")
     #expect(L10n.message(for: configuration, language: "ru") == "Неверные настройки перевода: укажите модель")
+}
+
+@Test
+func backlogFileErrorsUseTheChosenLanguageAndKeepThePath() {
+    let path = "/tmp/words:notes.md"
+    let denied = SinkError.FileAccess(path: path, osCode: EACCES, detail: "Permission denied")
+    let full = SinkError.FileAccess(path: path, osCode: ENOSPC, detail: "No space left on device")
+    let unknown = SinkError.FileAccess(path: path, osCode: nil, detail: "write failed")
+
+    #expect(L10n.message(for: denied, language: "pl") ==
+        "Nie można zapisać na liście słów: sprawdź, czy masz uprawnienia do zapisu w miejscu przechowywania listy słów (\(path), \(EACCES))")
+    #expect(L10n.message(for: full, language: "es").contains("libera espacio"))
+    #expect(L10n.message(for: unknown, language: "ru").contains("не удалось получить доступ"))
+}
+
+@Test
+func markdownBacklogPassesTheFileErrorCodeAcrossTheCoreBoundary() {
+    let path = "/dev/null/words.md"
+    do {
+        _ = try markdownSinkContains(path: path, lemma: "word")
+        Issue.record("Expected an error for a backlog inside a non-directory.")
+    } catch SinkError.FileAccess(let failedPath, let code, _) {
+        #expect(failedPath == path)
+        #expect(code == ENOTDIR)
+    } catch {
+        Issue.record("Unexpected backlog error: \(error)")
+    }
 }
 
 @Test @MainActor
