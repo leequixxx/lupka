@@ -12,6 +12,7 @@ let rustTargetDirectory = URL(fileURLWithPath: "\(packageDirectory)/../../target
 
 let package = Package(
     name: "Lupka",
+    defaultLocalization: "en",
     platforms: [
         .macOS(.v14)
     ],
@@ -45,7 +46,8 @@ let package = Package(
         .executableTarget(
             name: "Lupka",
             dependencies: ["LupkaCore"],
-            path: "Sources/Lupka"
+            path: "Sources/Lupka",
+            resources: [.process("Resources")]
         ),
         .testTarget(
             name: "LupkaTests",

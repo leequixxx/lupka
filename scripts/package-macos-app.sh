@@ -21,7 +21,8 @@ if [[ ! -x "$executable" || ! -f "$core_library" ]]; then
 fi
 
 rm -rf "$app_dir"
-mkdir -p "$app_dir/Contents/MacOS" "$app_dir/Contents/Frameworks"
+mkdir -p "$app_dir/Contents/MacOS" "$app_dir/Contents/Frameworks" "$app_dir/Contents/Resources"
+cp -R "$repo_root/shells/macos/.build/debug/Lupka_Lupka.bundle/"*.lproj "$app_dir/Contents/Resources/"
 cp "$repo_root/shells/macos/Info.plist" "$app_dir/Contents/Info.plist"
 cp "$executable" "$app_dir/Contents/MacOS/lupka"
 cp "$core_library" "$app_dir/Contents/Frameworks/liblupka_core.dylib"
