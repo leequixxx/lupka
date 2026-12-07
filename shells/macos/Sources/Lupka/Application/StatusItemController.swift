@@ -1,7 +1,7 @@
 import AppKit
 
 @MainActor
-final class StatusItemController: NSObject {
+final class StatusItemController: NSObject, NSMenuDelegate {
     private let providerKeyAuthorizer: (() async throws -> Void)?
     private let onScreenRecordingSetup: (() -> Void)?
     private let onError: (Error) -> Void
@@ -26,15 +26,27 @@ final class StatusItemController: NSObject {
             accessibilityDescription: "Lupka"
         )
         statusItem.button?.image?.isTemplate = true
-        statusItem.menu = makeMenu()
+        let menu = makeMenu()
+        menu.delegate = self
+        statusItem.menu = menu
         self.statusItem = statusItem
     }
 
     func makeMenu() -> NSMenu {
         let menu = NSMenu()
+        populate(menu)
+        return menu
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        populate(menu)
+    }
+
+    private func populate(_ menu: NSMenu) {
         if onScreenRecordingSetup != nil {
             let setupItem = NSMenuItem(
-                title: "Lupka Setup…",
+                title: L10n.text("Lupka Setup…"),
                 action: #selector(openScreenRecordingSetup),
                 keyEquivalent: ""
             )
@@ -44,23 +56,23 @@ final class StatusItemController: NSObject {
         }
         if providerKeyAuthorizer != nil {
             let authorizationItem = NSMenuItem(
-                title: "Authorize Provider Key…",
+                title: L10n.text("Authorize Provider Key…"),
                 action: #selector(authorizeProviderKey),
                 keyEquivalent: ""
             )
             authorizationItem.target = self
+            authorizationItem.isEnabled = !isAuthorizing
             menu.addItem(authorizationItem)
             self.authorizationItem = authorizationItem
             menu.addItem(.separator())
         }
         let quitItem = NSMenuItem(
-            title: "Quit Lupka",
+            title: L10n.text("Quit Lupka"),
             action: #selector(NSApplication.terminate(_:)),
             keyEquivalent: "q"
         )
         quitItem.target = NSApplication.shared
         menu.addItem(quitItem)
-        return menu
     }
 
     @objc private func openScreenRecordingSetup() {
@@ -91,9 +103,9 @@ final class StatusItemController: NSObject {
 
     private func presentAuthorizationSuccess() {
         let alert = NSAlert()
-        alert.messageText = "Provider Key Authorized"
-        alert.informativeText = "Lupka can now read the provider key for each translation."
-        alert.addButton(withTitle: "OK")
+        alert.messageText = L10n.text("Provider Key Authorized")
+        alert.informativeText = L10n.text("Lupka can now read the provider key for each translation.")
+        alert.addButton(withTitle: L10n.text("OK"))
         NSApplication.shared.activate(ignoringOtherApps: true)
         alert.runModal()
     }

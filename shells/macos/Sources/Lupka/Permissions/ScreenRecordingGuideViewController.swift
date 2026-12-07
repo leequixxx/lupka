@@ -27,7 +27,7 @@ final class ScreenRecordingGuideViewController: NSViewController {
     }
 
     override func loadView() {
-        arrowImage.image = NSImage(systemSymbolName: "arrow.up.circle.fill", accessibilityDescription: "Drag up")
+        arrowImage.image = NSImage(systemSymbolName: "arrow.up.circle.fill", accessibilityDescription: L10n.text("Drag up"))
         arrowImage.contentTintColor = .systemBlue
         arrowImage.imageScaling = .scaleProportionallyUpOrDown
         arrowImage.translatesAutoresizingMaskIntoConstraints = false
@@ -40,8 +40,8 @@ final class ScreenRecordingGuideViewController: NSViewController {
         closeButton.action = #selector(close)
         closeButton.font = .systemFont(ofSize: 18, weight: .medium)
         closeButton.isBordered = false
-        closeButton.setAccessibilityLabel("Close")
-        closeButton.toolTip = "Close"
+        closeButton.setAccessibilityLabel(L10n.text("Close"))
+        closeButton.toolTip = L10n.text("Close")
         closeButton.translatesAutoresizingMaskIntoConstraints = false
 
         let instructionRow = NSStackView(views: [arrowImage, instructionsLabel])
@@ -107,13 +107,7 @@ final class ScreenRecordingGuideViewController: NSViewController {
     }
 
     private func instructions(for model: ScreenRecordingGuideModel) -> String {
-        guard appURL == nil else {
-            return model.instructions.steps
-        }
-        return model.instructions.steps.replacingOccurrences(
-            of: " Drag Lupka into the list above.",
-            with: ""
-        ) + " Drag-and-drop is available in the packaged Lupka.app."
+        appURL == nil ? model.instructions.stepsWithoutDrag : model.instructions.steps
     }
 
     @objc private func close() { actions.close() }

@@ -3,7 +3,20 @@ import Foundation
 
 struct ScreenRecordingInstructions: Equatable {
     let paneTitle: String
-    let steps: String
+
+    var steps: String {
+        L10n.format(
+            "Turn on Lupka in %@ or use Add (+). Drag Lupka into the list above. Capture runs only for lookup and OCR stays on your Mac.",
+            L10n.text(paneTitle)
+        )
+    }
+
+    var stepsWithoutDrag: String {
+        L10n.format(
+            "Turn on Lupka in %@ or use Add (+). Capture runs only for lookup and OCR stays on your Mac. Drag-and-drop is available in the packaged Lupka.app.",
+            L10n.text(paneTitle)
+        )
+    }
 
     static var current: ScreenRecordingInstructions {
         if #available(macOS 15.0, *) {
@@ -14,10 +27,7 @@ struct ScreenRecordingInstructions: Equatable {
 
     static func instructions(majorVersion: Int) -> ScreenRecordingInstructions {
         let paneTitle = majorVersion >= 15 ? "Screen & System Audio Recording" : "Screen Recording"
-        return ScreenRecordingInstructions(
-            paneTitle: paneTitle,
-            steps: "Turn on Lupka in \(paneTitle) or use Add (+). Drag Lupka into the list above. Capture runs only for lookup and OCR stays on your Mac."
-        )
+        return ScreenRecordingInstructions(paneTitle: paneTitle)
     }
 }
 

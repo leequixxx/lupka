@@ -21,7 +21,7 @@ final class DraggableAppView: NSView, NSDraggingSource {
         layer?.borderWidth = 1
         layer?.cornerRadius = 8
         setAccessibilityRole(.button)
-        setAccessibilityLabel("Drag \(appURL.lastPathComponent) into the privacy list")
+        setAccessibilityLabel(L10n.format("Drag %@ into the privacy list", appURL.lastPathComponent))
         addTrackingArea(NSTrackingArea(
             rect: .zero,
             options: [.activeAlways, .inVisibleRect, .mouseEnteredAndExited, .mouseMoved],
@@ -34,7 +34,7 @@ final class DraggableAppView: NSView, NSDraggingSource {
         imageView.imageScaling = .scaleProportionallyUpOrDown
         imageView.translatesAutoresizingMaskIntoConstraints = false
 
-        let label = NSTextField(labelWithString: "Drag \(appURL.lastPathComponent) into the privacy list")
+        let label = NSTextField(labelWithString: L10n.format("Drag %@ into the privacy list", appURL.lastPathComponent))
         label.lineBreakMode = .byTruncatingMiddle
 
         let stack = NSStackView(views: [imageView, label])
