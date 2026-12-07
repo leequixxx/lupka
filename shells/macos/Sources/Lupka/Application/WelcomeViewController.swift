@@ -9,43 +9,48 @@ final class WelcomeViewController: NSViewController {
         let isEnabled: Bool
     }
 
-    static let steps = [
-        Step(
-            title: "Set Up Screen Recording",
-            subtitle: "Allow Lupka to capture screen pixels for on-device OCR.",
-            systemImageName: "display",
-            isEnabled: true
-        ),
-        Step(
-            title: "Set Up Models",
-            subtitle: "Not available yet. Connect one or more LLMs.",
-            systemImageName: "cpu",
-            isEnabled: false
-        ),
-        Step(
-            title: "Set Up Translators",
-            subtitle: "Not available yet. Combine a name, source and target languages, OCR, and an LLM.",
-            systemImageName: "arrow.left.arrow.right",
-            isEnabled: false
-        ),
-        Step(
-            title: "Set Up Applications",
-            subtitle: "Not available yet. Match apps by title or bundle ID and configure translators, capture, word selection, and context.",
-            systemImageName: "square.grid.2x2",
-            isEnabled: false
-        ),
-    ]
+    static var steps: [Step] {
+        [
+            Step(
+                title: L10n.text("Set Up Screen Recording"),
+                subtitle: L10n.text("Allow Lupka to capture screen pixels for on-device OCR."),
+                systemImageName: "display",
+                isEnabled: true
+            ),
+            Step(
+                title: L10n.text("Set Up Models"),
+                subtitle: L10n.text("Not available yet. Connect one or more LLMs."),
+                systemImageName: "cpu",
+                isEnabled: false
+            ),
+            Step(
+                title: L10n.text("Set Up Translators"),
+                subtitle: L10n.text("Not available yet. Combine a name, source and target languages, OCR, and an LLM."),
+                systemImageName: "arrow.left.arrow.right",
+                isEnabled: false
+            ),
+            Step(
+                title: L10n.text("Set Up Applications"),
+                subtitle: L10n.text("Not available yet. Match apps by title or bundle ID and configure translators, capture, word selection, and context."),
+                systemImageName: "square.grid.2x2",
+                isEnabled: false
+            ),
+        ]
+    }
 
     private let onScreenRecordingSetup: () -> Void
+    private let onLanguageChange: () -> Void
     private var isScreenRecordingGranted: Bool
     private(set) var stepViews: [WelcomeStepView] = []
 
     init(
         onScreenRecordingSetup: @escaping () -> Void,
-        isScreenRecordingGranted: Bool = false
+        isScreenRecordingGranted: Bool = false,
+        onLanguageChange: @escaping () -> Void = {}
     ) {
         self.onScreenRecordingSetup = onScreenRecordingSetup
         self.isScreenRecordingGranted = isScreenRecordingGranted
+        self.onLanguageChange = onLanguageChange
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -55,7 +60,7 @@ final class WelcomeViewController: NSViewController {
     }
 
     override func loadView() {
-        let title = NSTextField(labelWithString: "Welcome to Lupka")
+        let title = NSTextField(labelWithString: L10n.text("Welcome to Lupka"))
         title.font = .systemFont(ofSize: 28, weight: .bold)
         let appIcon = NSImageView(image: NSApplication.shared.applicationIconImage)
         appIcon.imageScaling = .scaleProportionallyUpOrDown
@@ -67,7 +72,7 @@ final class WelcomeViewController: NSViewController {
         header.spacing = 12
 
         let subtitle = NSTextField(
-            wrappingLabelWithString: "Set up screen access to translate words under your pointer. Models, translators, and application-specific settings will be available later."
+            wrappingLabelWithString: L10n.text("Set up screen access to translate words under your pointer. Models, translators, and application-specific settings will be available later.")
         )
         subtitle.textColor = .secondaryLabelColor
         subtitle.preferredMaxLayoutWidth = 480
@@ -78,13 +83,20 @@ final class WelcomeViewController: NSViewController {
             return WelcomeStepView(
                 number: index + 1,
                 title: step.title,
-                subtitle: isCompleted ? "Screen Recording is enabled." : step.subtitle,
+                subtitle: isCompleted ? L10n.text("Screen Recording is enabled.") : step.subtitle,
                 systemImageName: isCompleted ? "checkmark.circle.fill" : step.systemImageName,
                 isEnabled: isEnabled,
                 isCompleted: isCompleted,
                 action: step.isEnabled ? onScreenRecordingSetup : {}
             )
         }
+
+        let languagePicker = makeLanguagePicker()
+        let languageLabel = NSTextField(labelWithString: L10n.text("Interface language"))
+        languageLabel.textColor = .secondaryLabelColor
+        let footer = NSStackView(views: [languageLabel, languagePicker])
+        footer.alignment = .centerY
+        footer.spacing = 8
 
         let stack = NSStackView(views: [header, subtitle] + stepViews)
         stack.orientation = .vertical
@@ -98,16 +110,43 @@ final class WelcomeViewController: NSViewController {
 
         let root = NSView()
         root.addSubview(stack)
+        root.addSubview(footer)
+        footer.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
             appIcon.widthAnchor.constraint(equalToConstant: 48),
             appIcon.heightAnchor.constraint(equalToConstant: 48),
             stack.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 28),
             stack.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -28),
             stack.topAnchor.constraint(equalTo: root.topAnchor, constant: 28),
-            stack.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -28),
+            footer.topAnchor.constraint(equalTo: stack.bottomAnchor, constant: 16),
+            footer.leadingAnchor.constraint(greaterThanOrEqualTo: stack.leadingAnchor),
+            footer.trailingAnchor.constraint(equalTo: stack.trailingAnchor),
+            footer.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -28),
             root.widthAnchor.constraint(equalToConstant: 540),
         ])
         view = root
+    }
+
+    private func makeLanguagePicker() -> NSPopUpButton {
+        let picker = NSPopUpButton(frame: .zero, pullsDown: false)
+        picker.setAccessibilityLabel(L10n.text("Interface language"))
+        picker.addItem(withTitle: L10n.text("System Default"))
+        for (code, name) in L10n.languages {
+            picker.addItem(withTitle: name)
+            picker.lastItem?.representedObject = code
+        }
+        let preferredLanguage = UserDefaults.standard.string(forKey: L10n.languagePreference)
+        picker.select(picker.itemArray.first { ($0.representedObject as? String) == preferredLanguage } ?? picker.item(at: 0))
+        picker.target = self
+        picker.action = #selector(selectLanguage(_:))
+        return picker
+    }
+
+    @objc private func selectLanguage(_ sender: NSPopUpButton) {
+        let language = sender.selectedItem?.representedObject as? String
+        guard language != UserDefaults.standard.string(forKey: L10n.languagePreference) else { return }
+        UserDefaults.standard.set(language, forKey: L10n.languagePreference)
+        onLanguageChange()
     }
 
     func updateScreenRecordingAccess(isGranted: Bool) {
@@ -115,7 +154,7 @@ final class WelcomeViewController: NSViewController {
         isScreenRecordingGranted = isGranted
         let step = Self.steps[0]
         stepViews.first?.update(
-            subtitle: isGranted ? "Screen Recording is enabled." : step.subtitle,
+            subtitle: isGranted ? L10n.text("Screen Recording is enabled.") : step.subtitle,
             systemImageName: isGranted ? "checkmark.circle.fill" : step.systemImageName,
             isEnabled: !isGranted,
             isCompleted: isGranted

@@ -64,7 +64,8 @@ final class WelcomeStepView: NSView {
             window?.invalidateCursorRects(for: self)
         }
         setAccessibilityEnabled(isEnabled)
-        setAccessibilityLabel("\(number). \(title)\(isCompleted ? " — enabled" : "")")
+        let heading = "\(number). \(title)"
+        setAccessibilityLabel(isCompleted ? L10n.format("%@ — enabled", heading) : heading)
         alphaValue = isEnabled || isCompleted ? 1 : 0.55
         layer?.backgroundColor = isCompleted
             ? NSColor.systemGreen.withAlphaComponent(0.12).cgColor
