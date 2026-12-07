@@ -24,7 +24,7 @@
 "Lupka could not find a display that was available when capture started." = "Дисплей, доступный в начале захвата, не найден.";
 "Lupka could not install the Carbon hotkey handler (OSStatus %@)." = "Не удалось установить обработчик сочетания клавиш Carbon (OSStatus %@).";
 "Lupka could not match the pointer to a display." = "Не удалось определить дисплей под указателем.";
-"Lupka could not open Privacy & Security. Open System Settings manually and select Screen Recording." = "Не удалось открыть «Конфиденциальность и безопасность». Откройте Системные настройки и выберите раздел записи экрана.";
+"Lupka could not open the screen recording settings. Open System Settings and look for the permission that lets apps record the screen." = "Не удалось открыть настройки записи экрана. Откройте Системные настройки и найдите разрешение, которое позволяет приложениям записывать экран.";
 "Lupka could not prepare the backlog image for writing." = "Не удалось подготовить изображение к сохранению.";
 "Lupka could not register %@ (OSStatus %@). Another application may already use this shortcut. Close the conflicting application and restart Lupka." = "Не удалось зарегистрировать %1$@ (OSStatus %2$@). Возможно, это сочетание уже занято. Закройте приложение, которое его использует, и перезапустите Lupka.";
 "Lupka could not write the backlog image." = "Не удалось сохранить изображение списка слов.";

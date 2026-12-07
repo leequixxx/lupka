@@ -10,7 +10,7 @@ enum ScreenRecordingGuideError: LocalizedError {
     case settingsUnavailable
 
     var errorDescription: String? {
-        L10n.text("Lupka could not open Privacy & Security. Open System Settings manually and select Screen Recording.")
+        L10n.text("Lupka could not open the screen recording settings. Open System Settings and look for the permission that lets apps record the screen.")
     }
 }
 
