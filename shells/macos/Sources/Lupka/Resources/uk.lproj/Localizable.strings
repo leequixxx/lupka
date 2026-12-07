@@ -40,9 +40,9 @@
 "Provider Key Authorized" = "Доступ до ключа постачальника дозволено";
 "Quit Lupka" = "Вийти з Lupka";
 "Saved" = "Збережено";
-"Screen & System Audio Recording" = "Запис екрана й системного звуку";
-"Screen Recording is enabled." = "Запис екрана дозволено.";
+"Screen & System Audio Recording" = "Записування системного звуку й екрана";
 "Screen Recording" = "Запис екрана";
+"Screen Recording is enabled." = "Запис екрана дозволено.";
 "Select at least one OCR language in the active language profile." = "Виберіть хоча б одну мову розпізнавання в активному профілі.";
 "Set Up Applications" = "Налаштувати програми";
 "Set Up Models" = "Налаштувати моделі";
@@ -58,8 +58,8 @@
 "The translation request failed: %@" = "Не вдалося виконати запит на переклад: %@";
 "Translating…" = "Переклад…";
 "Translation is not configured. Set the OpenAI-compatible provider settings and try again." = "Переклад не налаштовано. Укажіть параметри постачальника, сумісного з OpenAI, і повторіть спробу.";
-"Turn on Lupka in %@ or use Add (+). Capture runs only for lookup and OCR stays on your Mac. Drag-and-drop is available in the packaged Lupka.app." = "У розділі «%@» увімкніть Lupka або натисніть «Додати» (+). Екран захоплюється лише під час пошуку слова, а текст розпізнається на вашому Mac. Перетягування доступне в програмі Lupka.app.";
-"Turn on Lupka in %@ or use Add (+). Drag Lupka into the list above. Capture runs only for lookup and OCR stays on your Mac." = "У розділі «%@» увімкніть Lupka або натисніть «Додати» (+). Перетягніть Lupka до списку вище. Екран захоплюється лише під час пошуку слова, а текст розпізнається на вашому Mac.";
+"Turn on Lupka in the list or click + to add it. Capture runs only for lookup and OCR stays on your Mac. Drag-and-drop is available in the packaged Lupka.app." = "Увімкніть Lupka у списку або натисніть «+», щоб додати програму. Екран захоплюється лише під час пошуку слова, а текст розпізнається на вашому Mac. Перетягування доступне в програмі Lupka.app.";
+"Turn on Lupka in the list or click + to add it. You can also drag Lupka into the list above. Capture runs only for lookup and OCR stays on your Mac." = "Увімкніть Lupka у списку або натисніть «+», щоб додати програму. Можна також перетягнути Lupka до списку вище. Екран захоплюється лише під час пошуку слова, а текст розпізнається на вашому Mac.";
 "Welcome to Lupka" = "Вітаємо в Lupka";
 "apiKey must not be empty" = "укажіть ключ API";
 "baseURL must be a valid URL" = "укажіть коректну адресу постачальника";

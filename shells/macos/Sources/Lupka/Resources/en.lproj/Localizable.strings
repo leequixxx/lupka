@@ -41,8 +41,8 @@
 "Quit Lupka" = "Quit Lupka";
 "Saved" = "Saved";
 "Screen & System Audio Recording" = "Screen & System Audio Recording";
-"Screen Recording is enabled." = "Screen Recording is enabled.";
 "Screen Recording" = "Screen Recording";
+"Screen Recording is enabled." = "Screen Recording is enabled.";
 "Select at least one OCR language in the active language profile." = "Select at least one OCR language in the active language profile.";
 "Set Up Applications" = "Set Up Applications";
 "Set Up Models" = "Set Up Models";
@@ -58,8 +58,8 @@
 "The translation request failed: %@" = "The translation request failed: %@";
 "Translating…" = "Translating…";
 "Translation is not configured. Set the OpenAI-compatible provider settings and try again." = "Translation is not configured. Set the OpenAI-compatible provider settings and try again.";
-"Turn on Lupka in %@ or use Add (+). Capture runs only for lookup and OCR stays on your Mac. Drag-and-drop is available in the packaged Lupka.app." = "Turn on Lupka in %@ or use Add (+). Capture runs only for lookup and OCR stays on your Mac. Drag-and-drop is available in the packaged Lupka.app.";
-"Turn on Lupka in %@ or use Add (+). Drag Lupka into the list above. Capture runs only for lookup and OCR stays on your Mac." = "Turn on Lupka in %@ or use Add (+). Drag Lupka into the list above. Capture runs only for lookup and OCR stays on your Mac.";
+"Turn on Lupka in the list or click + to add it. Capture runs only for lookup and OCR stays on your Mac. Drag-and-drop is available in the packaged Lupka.app." = "Turn on Lupka in the list or click + to add it. Capture runs only for lookup and OCR stays on your Mac. Drag-and-drop is available in the packaged Lupka.app.";
+"Turn on Lupka in the list or click + to add it. You can also drag Lupka into the list above. Capture runs only for lookup and OCR stays on your Mac." = "Turn on Lupka in the list or click + to add it. You can also drag Lupka into the list above. Capture runs only for lookup and OCR stays on your Mac.";
 "Welcome to Lupka" = "Welcome to Lupka";
 "apiKey must not be empty" = "apiKey must not be empty";
 "baseURL must be a valid URL" = "baseURL must be a valid URL";

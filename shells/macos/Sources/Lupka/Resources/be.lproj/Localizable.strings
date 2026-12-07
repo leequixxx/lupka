@@ -41,8 +41,8 @@
 "Quit Lupka" = "Выйсці з Lupka";
 "Saved" = "Захавана";
 "Screen & System Audio Recording" = "Запіс экрана і сістэмнага гуку";
-"Screen Recording is enabled." = "Запіс экрана дазволены.";
 "Screen Recording" = "Запіс экрана";
+"Screen Recording is enabled." = "Запіс экрана дазволены.";
 "Select at least one OCR language in the active language profile." = "Выберыце хаця б адну мову распазнавання ў актыўным профілі.";
 "Set Up Applications" = "Наладзіць праграмы";
 "Set Up Models" = "Наладзіць мадэлі";
@@ -58,8 +58,8 @@
 "The translation request failed: %@" = "Не ўдалося выканаць запыт на пераклад: %@";
 "Translating…" = "Пераклад…";
 "Translation is not configured. Set the OpenAI-compatible provider settings and try again." = "Пераклад не наладжаны. Пазначце параметры пастаўшчыка, сумяшчальнага з OpenAI, і паўтарыце спробу.";
-"Turn on Lupka in %@ or use Add (+). Capture runs only for lookup and OCR stays on your Mac. Drag-and-drop is available in the packaged Lupka.app." = "У раздзеле «%@» уключыце Lupka або націсніце «Дадаць» (+). Экран захопліваецца толькі пры пошуку слова, а тэкст распазнаецца на вашым Mac. Перацягванне даступнае ў праграме Lupka.app.";
-"Turn on Lupka in %@ or use Add (+). Drag Lupka into the list above. Capture runs only for lookup and OCR stays on your Mac." = "У раздзеле «%@» уключыце Lupka або націсніце «Дадаць» (+). Перацягніце Lupka ў спіс вышэй. Экран захопліваецца толькі пры пошуку слова, а тэкст распазнаецца на вашым Mac.";
+"Turn on Lupka in the list or click + to add it. Capture runs only for lookup and OCR stays on your Mac. Drag-and-drop is available in the packaged Lupka.app." = "Уключыце Lupka ў спісе або націсніце «+», каб дадаць праграму. Экран захопліваецца толькі пры пошуку слова, а тэкст распазнаецца на вашым Mac. Перацягванне даступнае ў праграме Lupka.app.";
+"Turn on Lupka in the list or click + to add it. You can also drag Lupka into the list above. Capture runs only for lookup and OCR stays on your Mac." = "Уключыце Lupka ў спісе або націсніце «+», каб дадаць праграму. Можна таксама перацягнуць Lupka ў спіс вышэй. Экран захопліваецца толькі пры пошуку слова, а тэкст распазнаецца на вашым Mac.";
 "Welcome to Lupka" = "Вітаем у Lupka";
 "apiKey must not be empty" = "пазначце ключ API";
 "baseURL must be a valid URL" = "пазначце карэктны адрас пастаўшчыка";
