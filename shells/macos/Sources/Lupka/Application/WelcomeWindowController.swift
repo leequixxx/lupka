@@ -63,9 +63,21 @@ final class WelcomeWindowController: NSObject, WelcomePresenting, NSWindowDelega
     private func refreshLanguage() {
         guard let window else { return }
         let topLeft = NSPoint(x: window.frame.minX, y: window.frame.maxY)
+        let visibleFrame = window.screen?.visibleFrame
         installContent(in: window)
-        window.setFrameTopLeftPoint(topLeft)
+        window.setFrameTopLeftPoint(Self.topLeftAfterLanguageChange(
+            topLeft, windowHeight: window.frame.height, visibleFrame: visibleFrame
+        ))
         onLanguageChange()
+    }
+
+    static func topLeftAfterLanguageChange(
+        _ topLeft: NSPoint,
+        windowHeight: CGFloat,
+        visibleFrame: NSRect?
+    ) -> NSPoint {
+        guard let visibleFrame else { return topLeft }
+        return NSPoint(x: topLeft.x, y: max(topLeft.y, visibleFrame.minY + windowHeight))
     }
 
     func selectScreenRecording() {

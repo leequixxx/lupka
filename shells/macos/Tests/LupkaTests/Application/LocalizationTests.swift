@@ -67,6 +67,22 @@ func welcomeLanguagePickerFitsInTheLowerRight() throws {
     #expect(abs(pickerFrame.maxX - stepFrame.maxX) < 2)
 }
 
+@Test @MainActor
+func welcomeWindowMovesUpOnlyWhenTheNewHeightWouldHideTheFooter() {
+    let visibleFrame = NSRect(x: -1_000, y: -300, width: 1_000, height: 900)
+    let topLeft = NSPoint(x: -650, y: 310)
+
+    #expect(WelcomeWindowController.topLeftAfterLanguageChange(
+        topLeft, windowHeight: 610, visibleFrame: visibleFrame
+    ) == topLeft)
+    #expect(WelcomeWindowController.topLeftAfterLanguageChange(
+        topLeft, windowHeight: 659, visibleFrame: visibleFrame
+    ) == NSPoint(x: -650, y: 359))
+    #expect(WelcomeWindowController.topLeftAfterLanguageChange(
+        topLeft, windowHeight: 659, visibleFrame: nil
+    ) == topLeft)
+}
+
 @Test(arguments: L10n.languages.map { $0.0 })
 @MainActor
 func welcomeApplicationsCardFitsLocalizedText(language: String) throws {
