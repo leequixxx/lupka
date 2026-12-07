@@ -46,6 +46,7 @@ final class WelcomeViewController: NSViewController {
     private let onLanguageChange: () -> Void
     private var isScreenRecordingGranted: Bool
     private(set) var stepViews: [WelcomeStepView] = []
+    private(set) lazy var languagePicker = makeLanguagePicker()
 
     init(
         onScreenRecordingSetup: @escaping () -> Void,
@@ -96,7 +97,6 @@ final class WelcomeViewController: NSViewController {
             )
         }
 
-        let languagePicker = makeLanguagePicker()
         let languageLabel = NSTextField(labelWithString: L10n.text("Interface language"))
         languageLabel.textColor = .secondaryLabelColor
         let footer = NSStackView(views: [languageLabel, languagePicker])

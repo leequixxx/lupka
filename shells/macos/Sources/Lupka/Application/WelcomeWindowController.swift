@@ -64,10 +64,15 @@ final class WelcomeWindowController: NSObject, WelcomePresenting, NSWindowDelega
         guard let window else { return }
         let topLeft = NSPoint(x: window.frame.minX, y: window.frame.maxY)
         let visibleFrame = window.screen?.visibleFrame
+        let previousPicker = (window.contentViewController as? WelcomeViewController)?.languagePicker
+        let restorePickerFocus = previousPicker != nil && window.firstResponder === previousPicker
         installContent(in: window)
         window.setFrameTopLeftPoint(Self.topLeftAfterLanguageChange(
             topLeft, windowHeight: window.frame.height, visibleFrame: visibleFrame
         ))
+        if restorePickerFocus, let controller = window.contentViewController as? WelcomeViewController {
+            window.makeFirstResponder(controller.languagePicker)
+        }
         onLanguageChange()
     }
 
