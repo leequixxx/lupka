@@ -9,7 +9,7 @@ enum PointerLocationError: LocalizedError {
     case displayNotFound
 
     var errorDescription: String? {
-        "Lupka could not match the pointer to a display."
+        L10n.text("Lupka could not match the pointer to a display.")
     }
 }
 

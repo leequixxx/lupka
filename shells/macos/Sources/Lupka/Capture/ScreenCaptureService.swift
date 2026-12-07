@@ -8,9 +8,9 @@ enum ScreenCaptureError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .permissionDenied:
-            "Lupka needs Screen Recording access to capture the screen."
+            L10n.text("Lupka needs Screen Recording access to capture the screen.")
         case .displayNotFound:
-            "Lupka could not find a display that was available when capture started."
+            L10n.text("Lupka could not find a display that was available when capture started.")
         }
     }
 }

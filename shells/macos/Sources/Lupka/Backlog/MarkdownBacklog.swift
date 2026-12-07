@@ -13,13 +13,13 @@ enum BacklogImageError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .displayNotCaptured:
-            "The captured frame for the selected word is no longer available."
+            L10n.text("The captured frame for the selected word is no longer available.")
         case .cropFailed:
-            "Lupka could not crop the selected word from the captured frame."
+            L10n.text("Lupka could not crop the selected word from the captured frame.")
         case .pngDestinationUnavailable:
-            "Lupka could not prepare the backlog image for writing."
+            L10n.text("Lupka could not prepare the backlog image for writing.")
         case .pngWriteFailed:
-            "Lupka could not write the backlog image."
+            L10n.text("Lupka could not write the backlog image.")
         }
     }
 }

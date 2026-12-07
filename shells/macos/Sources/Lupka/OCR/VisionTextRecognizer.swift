@@ -10,13 +10,13 @@ enum VisionOCRError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .noRecognitionLanguages:
-            "Select at least one OCR language in the active language profile."
+            L10n.text("Select at least one OCR language in the active language profile.")
         case let .unsupportedRecognitionLanguages(languages):
-            "Apple Vision does not support these OCR languages: \(languages.joined(separator: ", ")). Update the active language profile."
+            L10n.format("Apple Vision does not support these OCR languages: %@. Update the active language profile.", languages.joined(separator: ", "))
         case let .languageSupportCheckFailed(underlying):
-            "Lupka could not check Apple Vision language support: \(underlying.localizedDescription)"
+            L10n.format("Lupka could not check Apple Vision language support: %@", underlying.localizedDescription)
         case let .recognitionFailed(displayID, underlying):
-            "Apple Vision could not recognize text on display \(displayID): \(underlying.localizedDescription)"
+            L10n.format("Apple Vision could not recognize text on display %1$@: %2$@", String(displayID), underlying.localizedDescription)
         }
     }
 }

@@ -41,6 +41,10 @@ final class PopupController: PopupPresenting {
         panel?.isVisible == true
     }
 
+    func refreshLanguage() {
+        model?.refreshLanguage()
+    }
+
     func showLoading(for selection: WordSelection, in capture: LookupCapture, at pointer: CGPoint) {
         let model = makeModel(selection: selection, capture: capture)
         present(model, near: appKitPoint(fromCoreGraphicsPoint: pointer))

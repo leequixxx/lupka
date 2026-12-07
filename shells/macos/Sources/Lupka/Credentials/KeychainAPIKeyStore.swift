@@ -22,15 +22,15 @@ enum KeychainAPIKeyError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .emptyKey:
-            "The API key must not be empty."
+            L10n.text("The API key must not be empty.")
         case .invalidData:
-            "The API key stored in Keychain is not valid UTF-8 text."
+            L10n.text("The API key stored in Keychain is not valid UTF-8 text.")
         case .notFound:
-            "No API key is stored in Keychain for the OpenAI-compatible provider."
+            L10n.text("No API key is stored in Keychain for the OpenAI-compatible provider.")
         case .authorizationRequired:
-            "Lupka needs your permission to read the provider key from Keychain."
+            L10n.text("Lupka needs your permission to read the provider key from Keychain.")
         case let .unexpectedStatus(status):
-            "Keychain could not access the API key (status \(status))."
+            L10n.format("Keychain could not access the API key (status %@).", String(status))
         }
     }
 }
