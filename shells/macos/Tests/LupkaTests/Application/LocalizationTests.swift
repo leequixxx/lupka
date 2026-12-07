@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import LupkaCore
 import Testing
 @testable import Lupka
 
@@ -34,6 +35,17 @@ func swiftPMUsesSupportedSystemPreferencesAndFallsBackToEnglish() {
     #expect(spanish.localizedString(forKey: key, value: nil, table: nil) == "Te damos la bienvenida a Lupka")
     #expect(polish.localizedString(forKey: key, value: nil, table: nil) == "Witaj w Lupce")
     #expect(english.localizedString(forKey: key, value: nil, table: nil) == key)
+}
+
+@Test
+func providerErrorsLocalizeBothTheCategoryAndTheCause() {
+    let timeout = TranslationError.RequestFailed("the request timed out")
+    let invalidResponse = TranslationError.InvalidResponse("the first choice has no message content")
+    let configuration = TranslationError.InvalidConfiguration("model must not be empty")
+
+    #expect(L10n.message(for: timeout, language: "pl") == "Żądanie tłumaczenia nie powiodło się: upłynął limit czasu")
+    #expect(L10n.message(for: invalidResponse, language: "es") == "Respuesta no válida del proveedor de traducción: la primera opción de la respuesta no contiene texto")
+    #expect(L10n.message(for: configuration, language: "ru") == "Неверные настройки перевода: укажите модель")
 }
 
 @Test @MainActor

@@ -33,28 +33,32 @@ enum L10n {
     }
 
     static func text(_ key: String) -> String {
-        let language = UserDefaults.standard.string(forKey: languagePreference)
-        return NSLocalizedString(key, bundle: resourceBundle(for: language), value: key, comment: "")
+        localized(key, in: resourceBundle(for: preferredLanguage))
     }
 
     static func format(_ key: String, _ arguments: CVarArg...) -> String {
         String(format: text(key), arguments: arguments)
     }
 
-    static func message(for error: Error) -> String {
+    static func message(for error: Error, language: String? = preferredLanguage) -> String {
+        let resources = resourceBundle(for: language)
         switch error {
         case TranslationError.InvalidConfiguration(let detail):
-            format("Invalid translation configuration: %@", detail)
+            return String(format: localized("Invalid translation configuration: %@", in: resources), localized(detail, in: resources))
         case TranslationError.RequestFailed(let detail):
-            format("The translation request failed: %@", detail)
+            return String(format: localized("The translation request failed: %@", in: resources), localized(detail, in: resources))
         case TranslationError.HttpStatus(let status):
-            format("The translation provider returned HTTP %@.", String(status))
+            return String(format: localized("The translation provider returned HTTP %@.", in: resources), String(status))
         case TranslationError.InvalidResponse(let detail):
-            format("Invalid response from the translation provider: %@", detail)
+            return String(format: localized("Invalid response from the translation provider: %@", in: resources), localized(detail, in: resources))
         case SinkError.InvalidEntry(let detail), SinkError.InvalidData(let detail), SinkError.Io(let detail):
-            format("Could not save to the backlog: %@", detail)
+            return String(format: localized("Could not save to the backlog: %@", in: resources), detail)
         default:
-            error.localizedDescription
+            return error.localizedDescription
         }
+    }
+
+    private static func localized(_ key: String, in resources: Bundle) -> String {
+        NSLocalizedString(key, bundle: resources, value: key, comment: "")
     }
 }
