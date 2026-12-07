@@ -27,7 +27,7 @@ impl Sink for JsonlSink {
             return Ok(false);
         };
         for (index, line) in BufReader::new(file).lines().enumerate() {
-            let line = line.map_err(|error| super::io_error(&self.path, error))?;
+            let line = line.map_err(|error| super::read_text_error(&self.path, error))?;
             if line.trim().is_empty() {
                 continue;
             }
@@ -53,7 +53,7 @@ impl Sink for JsonlSink {
             SinkError::InvalidData(format!("JSONL: could not serialize lookup entry: {error}"))
         })?;
         let mut file = open_append(&self.path)?;
-        writeln!(file, "{encoded}").map_err(|error| super::io_error(&self.path, error))?;
+        writeln!(file, "{encoded}").map_err(|error| super::write_error(&self.path, error))?;
         Ok(AddOutcome::Added)
     }
 }

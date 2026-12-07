@@ -68,6 +68,8 @@
 "baseURL must not contain credentials, a query, or a fragment" = "baseURL must not contain credentials, a query, or a fragment";
 "baseURL must use HTTP or HTTPS and include a host" = "baseURL must use HTTP or HTTPS and include a host";
 "check that the backlog path points to a file in a valid folder" = "check that the backlog path points to a file in a valid folder";
+"check that you have permission to read and write the backlog file" = "check that you have permission to read and write the backlog file";
+"check that you have permission to read the backlog file" = "check that you have permission to read the backlog file";
 "check that you have permission to write to the backlog location" = "check that you have permission to write to the backlog location";
 "could not connect to the provider" = "could not connect to the provider";
 "could not encode the prompt" = "could not encode the prompt";
@@ -82,6 +84,7 @@
 "target must not be empty" = "target must not be empty";
 "the backlog file contains invalid data" = "the backlog file contains invalid data";
 "the backlog file could not be accessed" = "the backlog file could not be accessed";
+"the backlog file is not valid UTF-8" = "the backlog file is not valid UTF-8";
 "the backlog location does not exist" = "the backlog location does not exist";
 "the completion envelope is not valid JSON" = "the completion envelope is not valid JSON";
 "the first choice has no message content" = "the first choice has no message content";

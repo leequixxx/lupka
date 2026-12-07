@@ -58,18 +58,30 @@ enum L10n {
             return backlogError(localized("the backlog file contains invalid data", in: resources), in: resources)
         case SinkError.Io:
             return backlogError(localized("the backlog file could not be accessed", in: resources), in: resources)
-        case SinkError.FileAccess(let path, let osCode, _):
-            let reason = localized(backlogIOReason(for: osCode), in: resources)
+        case SinkError.FileAccess(let path, let osCode, _, let operation):
+            let reason = localized(backlogIOReason(for: osCode, operation: operation), in: resources)
             let detail = osCode.map { "\(reason) (\(path), \($0))" } ?? "\(reason) (\(path))"
             return backlogError(detail, in: resources)
+        case SinkError.InvalidEncoding(let path):
+            let reason = localized("the backlog file is not valid UTF-8", in: resources)
+            return backlogError("\(reason) (\(path))", in: resources)
         default:
             return error.localizedDescription
         }
     }
 
-    private static func backlogIOReason(for osCode: Int32?) -> String {
+    private static func backlogIOReason(for osCode: Int32?, operation: FileOperation) -> String {
         switch osCode ?? 0 {
-        case EACCES, EPERM, EROFS:
+        case EACCES, EPERM:
+            switch operation {
+            case .read:
+                "check that you have permission to read the backlog file"
+            case .write:
+                "check that you have permission to write to the backlog location"
+            case .readWrite:
+                "check that you have permission to read and write the backlog file"
+            }
+        case EROFS:
             "check that you have permission to write to the backlog location"
         case ENOSPC, EDQUOT:
             "free up space at the backlog location"

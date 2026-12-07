@@ -68,6 +68,8 @@
 "baseURL must not contain credentials, a query, or a fragment" = "удалите из адреса провайдера учётные данные, параметры запроса и фрагмент";
 "baseURL must use HTTP or HTTPS and include a host" = "адрес провайдера должен использовать HTTP или HTTPS и содержать имя хоста";
 "check that the backlog path points to a file in a valid folder" = "проверьте, что путь к списку слов указывает на файл в существующей папке";
+"check that you have permission to read and write the backlog file" = "проверьте права на чтение и запись файла списка слов";
+"check that you have permission to read the backlog file" = "проверьте права на чтение файла списка слов";
 "check that you have permission to write to the backlog location" = "проверьте права на запись по пути к списку слов";
 "could not connect to the provider" = "не удалось подключиться к провайдеру";
 "could not encode the prompt" = "не удалось подготовить запрос";
@@ -82,6 +84,7 @@
 "target must not be empty" = "укажите язык перевода";
 "the backlog file contains invalid data" = "файл списка слов содержит некорректные данные";
 "the backlog file could not be accessed" = "не удалось получить доступ к файлу списка слов";
+"the backlog file is not valid UTF-8" = "файл списка слов содержит текст в некорректной кодировке UTF-8";
 "the backlog location does not exist" = "путь к списку слов не существует";
 "the completion envelope is not valid JSON" = "ответ не является корректным JSON";
 "the first choice has no message content" = "первый вариант ответа не содержит текста";

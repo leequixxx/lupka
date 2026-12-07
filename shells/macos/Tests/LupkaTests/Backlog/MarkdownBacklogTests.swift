@@ -61,6 +61,24 @@ func markdownBacklogSavesCroppedImageBeforeAppendingAndDeduplicates() throws {
 }
 
 @Test @MainActor
+func markdownBacklogReportsInvalidUTF8InTheChosenLanguage() throws {
+    let directory = try makeBacklogTestDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let backlogURL = directory.appendingPathComponent("Backlog.md")
+    try Data([0xFF, 0x0A]).write(to: backlogURL)
+    let backlog = MarkdownBacklog(backlogURL: backlogURL, imagesDirectoryURL: directory)
+
+    do {
+        _ = try backlog.contains(lemma: "target")
+        Issue.record("Expected an encoding error for the Markdown backlog.")
+    } catch SinkError.InvalidEncoding(let path) {
+        #expect(path == backlogURL.path)
+        let error = SinkError.InvalidEncoding(path: path)
+        #expect(L10n.message(for: error, language: "pl").contains("nieprawidłowym kodowaniu UTF-8"))
+    }
+}
+
+@Test @MainActor
 func markdownBacklogDoesNotWriteAnEntryWhenTheOriginalFrameIsUnavailable() throws {
     let directory = try makeBacklogTestDirectory()
     defer { try? FileManager.default.removeItem(at: directory) }

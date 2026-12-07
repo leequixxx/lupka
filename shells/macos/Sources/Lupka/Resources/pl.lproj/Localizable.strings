@@ -68,6 +68,8 @@
 "baseURL must not contain credentials, a query, or a fragment" = "usuń z adresu dostawcy dane logowania, parametry zapytania i fragment";
 "baseURL must use HTTP or HTTPS and include a host" = "adres dostawcy musi używać HTTP lub HTTPS i zawierać nazwę hosta";
 "check that the backlog path points to a file in a valid folder" = "sprawdź, czy ścieżka listy słów wskazuje plik w istniejącym folderze";
+"check that you have permission to read and write the backlog file" = "sprawdź, czy masz uprawnienia do odczytu i zapisu pliku listy słów";
+"check that you have permission to read the backlog file" = "sprawdź, czy masz uprawnienia do odczytu pliku listy słów";
 "check that you have permission to write to the backlog location" = "sprawdź, czy masz uprawnienia do zapisu w miejscu przechowywania listy słów";
 "could not connect to the provider" = "nie udało się połączyć z dostawcą";
 "could not encode the prompt" = "nie udało się przygotować żądania";
@@ -82,6 +84,7 @@
 "target must not be empty" = "podaj język docelowy";
 "the backlog file contains invalid data" = "plik listy słów zawiera nieprawidłowe dane";
 "the backlog file could not be accessed" = "nie udało się uzyskać dostępu do pliku listy słów";
+"the backlog file is not valid UTF-8" = "plik listy słów zawiera tekst w nieprawidłowym kodowaniu UTF-8";
 "the backlog location does not exist" = "ścieżka do listy słów nie istnieje";
 "the completion envelope is not valid JSON" = "odpowiedź nie jest poprawnym JSON-em";
 "the first choice has no message content" = "pierwszy wariant odpowiedzi nie zawiera tekstu";

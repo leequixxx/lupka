@@ -65,7 +65,8 @@ impl Sink for CsvSink {
         let needs_header = file_is_blank(&self.path)?;
         let mut file = open_append(&self.path)?;
         if needs_header {
-            write_record(&mut file, &HEADER).map_err(|error| super::io_error(&self.path, error))?;
+            write_record(&mut file, &HEADER)
+                .map_err(|error| super::write_error(&self.path, error))?;
         }
         let image_path = entry.image_path.as_deref().unwrap_or_default();
         let record = [
@@ -78,7 +79,7 @@ impl Sink for CsvSink {
             entry.timestamp.as_str(),
             image_path,
         ];
-        write_record(&mut file, &record).map_err(|error| super::io_error(&self.path, error))?;
+        write_record(&mut file, &record).map_err(|error| super::write_error(&self.path, error))?;
         Ok(AddOutcome::Added)
     }
 }
@@ -161,7 +162,7 @@ impl<R: Read> Iterator for CsvFirstFields<R> {
                 }
                 return Some(self.finish_record(&mut first_field, &mut field, field_index));
             };
-            let byte = match next.map_err(|error| super::io_error(&self.path, error)) {
+            let byte = match next.map_err(|error| super::read_error(&self.path, error)) {
                 Ok(byte) => byte,
                 Err(error) => return Some(Err(error)),
             };

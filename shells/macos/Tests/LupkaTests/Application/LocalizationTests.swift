@@ -52,12 +52,15 @@ func providerErrorsLocalizeBothTheCategoryAndTheCause() {
 @Test
 func backlogFileErrorsUseTheChosenLanguageAndKeepThePath() {
     let path = "/tmp/words:notes.md"
-    let denied = SinkError.FileAccess(path: path, osCode: EACCES, detail: "Permission denied")
-    let full = SinkError.FileAccess(path: path, osCode: ENOSPC, detail: "No space left on device")
-    let unknown = SinkError.FileAccess(path: path, osCode: nil, detail: "write failed")
+    let denied = SinkError.FileAccess(path: path, osCode: EACCES, detail: "Permission denied", operation: .write)
+    let readDenied = SinkError.FileAccess(path: path, osCode: EACCES, detail: "Permission denied", operation: .read)
+    let full = SinkError.FileAccess(path: path, osCode: ENOSPC, detail: "No space left on device", operation: .write)
+    let unknown = SinkError.FileAccess(path: path, osCode: nil, detail: "write failed", operation: .write)
 
     #expect(L10n.message(for: denied, language: "pl") ==
         "Nie można zapisać na liście słów: sprawdź, czy masz uprawnienia do zapisu w miejscu przechowywania listy słów (\(path), \(EACCES))")
+    #expect(L10n.message(for: readDenied, language: "pl") ==
+        "Nie można zapisać na liście słów: sprawdź, czy masz uprawnienia do odczytu pliku listy słów (\(path), \(EACCES))")
     #expect(L10n.message(for: full, language: "es").contains("libera espacio"))
     #expect(L10n.message(for: unknown, language: "ru").contains("не удалось получить доступ"))
 }
@@ -68,9 +71,10 @@ func markdownBacklogPassesTheFileErrorCodeAcrossTheCoreBoundary() {
     do {
         _ = try markdownSinkContains(path: path, lemma: "word")
         Issue.record("Expected an error for a backlog inside a non-directory.")
-    } catch SinkError.FileAccess(let failedPath, let code, _) {
+    } catch SinkError.FileAccess(let failedPath, let code, _, let operation) {
         #expect(failedPath == path)
         #expect(code == ENOTDIR)
+        #expect(operation == .read)
     } catch {
         Issue.record("Unexpected backlog error: \(error)")
     }

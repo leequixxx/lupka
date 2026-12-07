@@ -40,6 +40,13 @@ pub enum AddOutcome {
     Duplicate,
 }
 
+#[derive(Debug, Clone, Copy, Eq, PartialEq, uniffi::Enum)]
+pub enum FileOperation {
+    Read,
+    Write,
+    ReadWrite,
+}
+
 #[derive(Debug, Clone, Eq, PartialEq, uniffi::Error)]
 pub enum SinkError {
     InvalidEntry(String),
@@ -49,6 +56,10 @@ pub enum SinkError {
         path: String,
         os_code: Option<i32>,
         detail: String,
+        operation: FileOperation,
+    },
+    InvalidEncoding {
+        path: String,
     },
 }
 
@@ -60,6 +71,9 @@ impl fmt::Display for SinkError {
             Self::Io(message) => write!(formatter, "Backlog storage failed: {message}"),
             Self::FileAccess { path, detail, .. } => {
                 write!(formatter, "Backlog storage failed: {path}: {detail}")
+            }
+            Self::InvalidEncoding { path } => {
+                write!(formatter, "Invalid backlog data: {path}: not valid UTF-8")
             }
         }
     }
@@ -111,7 +125,7 @@ fn read(path: &Path) -> Result<Option<String>, SinkError> {
     match fs::read_to_string(path) {
         Ok(contents) => Ok(Some(contents)),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(io_error(path, error)),
+        Err(error) => Err(read_text_error(path, error)),
     }
 }
 
@@ -119,7 +133,7 @@ fn open(path: &Path) -> Result<Option<File>, SinkError> {
     match File::open(path) {
         Ok(file) => Ok(Some(file)),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(io_error(path, error)),
+        Err(error) => Err(read_error(path, error)),
     }
 }
 
@@ -130,21 +144,21 @@ fn open_append(path: &Path) -> Result<File, SinkError> {
         .create(true)
         .append(true)
         .open(path)
-        .map_err(|error| io_error(path, error))?;
+        .map_err(|error| file_access_error(path, error, FileOperation::ReadWrite))?;
     if file
         .metadata()
-        .map_err(|error| io_error(path, error))?
+        .map_err(|error| read_error(path, error))?
         .len()
         > 0
     {
         file.seek(SeekFrom::End(-1))
-            .map_err(|error| io_error(path, error))?;
+            .map_err(|error| read_error(path, error))?;
         let mut last_byte = [0];
         file.read_exact(&mut last_byte)
-            .map_err(|error| io_error(path, error))?;
+            .map_err(|error| read_error(path, error))?;
         if last_byte[0] != b'\n' {
             file.write_all(b"\n")
-                .map_err(|error| io_error(path, error))?;
+                .map_err(|error| write_error(path, error))?;
         }
     }
     Ok(file)
@@ -155,7 +169,7 @@ fn file_is_blank(path: &Path) -> Result<bool, SinkError> {
         return Ok(true);
     };
     for byte in BufReader::new(file).bytes() {
-        let byte = byte.map_err(|error| io_error(path, error))?;
+        let byte = byte.map_err(|error| read_error(path, error))?;
         if !byte.is_ascii_whitespace() {
             return Ok(false);
         }
@@ -183,17 +197,17 @@ fn write(path: &Path, contents: &str) -> Result<(), SinkError> {
             .write(true)
             .create_new(true)
             .open(&temporary_path)
-            .map_err(|error| io_error(&temporary_path, error))?;
+            .map_err(|error| write_error(&temporary_path, error))?;
         file.write_all(contents.as_bytes())
-            .map_err(|error| io_error(&temporary_path, error))?;
+            .map_err(|error| write_error(&temporary_path, error))?;
         file.sync_all()
-            .map_err(|error| io_error(&temporary_path, error))?;
+            .map_err(|error| write_error(&temporary_path, error))?;
         if let Some(permissions) = original_permissions {
             fs::set_permissions(&temporary_path, permissions)
-                .map_err(|error| io_error(&temporary_path, error))?;
+                .map_err(|error| write_error(&temporary_path, error))?;
         }
         drop(file);
-        fs::rename(&temporary_path, path).map_err(|error| io_error(path, error))?;
+        fs::rename(&temporary_path, path).map_err(|error| write_error(path, error))?;
         Ok(())
     })();
     if result.is_err() {
@@ -207,7 +221,7 @@ fn create_parent(path: &Path) -> Result<(), SinkError> {
         .parent()
         .filter(|parent| !parent.as_os_str().is_empty())
     {
-        fs::create_dir_all(parent).map_err(|error| io_error(parent, error))?;
+        fs::create_dir_all(parent).map_err(|error| write_error(parent, error))?;
     }
     Ok(())
 }
@@ -244,10 +258,28 @@ fn sanitize_filename(lemma: &str) -> String {
     }
 }
 
-fn io_error(path: &Path, error: std::io::Error) -> SinkError {
+fn read_text_error(path: &Path, error: std::io::Error) -> SinkError {
+    if error.kind() == std::io::ErrorKind::InvalidData {
+        return SinkError::InvalidEncoding {
+            path: path.to_string_lossy().into_owned(),
+        };
+    }
+    read_error(path, error)
+}
+
+fn read_error(path: &Path, error: std::io::Error) -> SinkError {
+    file_access_error(path, error, FileOperation::Read)
+}
+
+fn write_error(path: &Path, error: std::io::Error) -> SinkError {
+    file_access_error(path, error, FileOperation::Write)
+}
+
+fn file_access_error(path: &Path, error: std::io::Error, operation: FileOperation) -> SinkError {
     SinkError::FileAccess {
         path: path.to_string_lossy().into_owned(),
         os_code: error.raw_os_error(),
         detail: error.to_string(),
+        operation,
     }
 }

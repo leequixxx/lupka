@@ -68,6 +68,8 @@
 "baseURL must not contain credentials, a query, or a fragment" = "выдаліце з адраса пастаўшчыка ўліковыя даныя, параметры запыту і фрагмент";
 "baseURL must use HTTP or HTTPS and include a host" = "адрас пастаўшчыка мусіць выкарыстоўваць HTTP або HTTPS і змяшчаць імя хоста";
 "check that the backlog path points to a file in a valid folder" = "праверце, што шлях да спіса слоў паказвае на файл у існай папцы";
+"check that you have permission to read and write the backlog file" = "праверце правы на чытанне і запіс файла спіса слоў";
+"check that you have permission to read the backlog file" = "праверце правы на чытанне файла спіса слоў";
 "check that you have permission to write to the backlog location" = "праверце правы на запіс па шляху да спіса слоў";
 "could not connect to the provider" = "не ўдалося падключыцца да пастаўшчыка";
 "could not encode the prompt" = "не ўдалося падрыхтаваць запыт";
@@ -82,6 +84,7 @@
 "target must not be empty" = "пазначце мову перакладу";
 "the backlog file contains invalid data" = "файл спіса слоў змяшчае некарэктныя даныя";
 "the backlog file could not be accessed" = "не ўдалося атрымаць доступ да файла спіса слоў";
+"the backlog file is not valid UTF-8" = "файл спіса слоў змяшчае тэкст у некарэктнай кадзіроўцы UTF-8";
 "the backlog location does not exist" = "шлях да спіса слоў не існуе";
 "the completion envelope is not valid JSON" = "адказ не з’яўляецца карэктным JSON";
 "the first choice has no message content" = "першы варыянт адказу не змяшчае тэксту";
