@@ -24,6 +24,11 @@ enum BacklogImageError: LocalizedError {
     }
 }
 
+struct BacklogImageFileError: Error {
+    let path: String
+    let underlying: NSError
+}
+
 @MainActor
 struct MarkdownBacklog {
     let backlogURL: URL
@@ -127,14 +132,12 @@ private enum BacklogImageWriter {
             lemma: lemma
         )
         let imageURL = URL(fileURLWithPath: imagePath)
-        try FileManager.default.createDirectory(
-            at: imageURL.deletingLastPathComponent(),
-            withIntermediateDirectories: true
-        )
-        let temporaryURL = imageURL.deletingLastPathComponent().appendingPathComponent(
+        let directory = imageURL.deletingLastPathComponent()
+        let temporaryURL = directory.appendingPathComponent(
             ".\(imageURL.lastPathComponent).\(UUID().uuidString).tmp"
         )
         do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             guard let destination = CGImageDestinationCreateWithURL(
                 temporaryURL as CFURL,
                 UTType.png.identifier as CFString,
@@ -151,7 +154,10 @@ private enum BacklogImageWriter {
             return imagePath
         } catch {
             try? FileManager.default.removeItem(at: temporaryURL)
-            throw error
+            if error is BacklogImageError { throw error }
+            let underlying = error as NSError
+            let path = underlying.userInfo[NSFilePathErrorKey] as? String ?? imagePath
+            throw BacklogImageFileError(path: path, underlying: underlying)
         }
     }
 }

@@ -7,6 +7,7 @@
 "Authorize Translation" = "Authorize Translation";
 "Backlog saving is not configured yet." = "Backlog saving is not configured yet.";
 "Close" = "Close";
+"Could not save the backlog image: %@" = "Could not save the backlog image: %@";
 "Could not save to the backlog: %@" = "Could not save to the backlog: %@";
 "Drag %@ into the privacy list" = "Drag %@ into the privacy list";
 "Drag up" = "Drag up";
@@ -61,6 +62,7 @@
 "Turn on Lupka in the list or click + to add it. Capture runs only for lookup and OCR stays on your Mac. Drag-and-drop is available in the packaged Lupka.app." = "Turn on Lupka in the list or click + to add it. Capture runs only for lookup and OCR stays on your Mac. Drag-and-drop is available in the packaged Lupka.app.";
 "Turn on Lupka in the list or click + to add it. You can also drag Lupka into the list above. Capture runs only for lookup and OCR stays on your Mac." = "Turn on Lupka in the list or click + to add it. You can also drag Lupka into the list above. Capture runs only for lookup and OCR stays on your Mac.";
 "Welcome to Lupka" = "Welcome to Lupka";
+"a file or folder already exists at the image location" = "a file or folder already exists at the image location";
 "apiKey must not be empty" = "apiKey must not be empty";
 "backlog path must include a filename" = "backlog path must include a filename";
 "backlog path must not be empty" = "backlog path must not be empty";
@@ -71,10 +73,12 @@
 "check that you have permission to read and write the backlog file" = "check that you have permission to read and write the backlog file";
 "check that you have permission to read the backlog file" = "check that you have permission to read the backlog file";
 "check that you have permission to write to the backlog location" = "check that you have permission to write to the backlog location";
+"check that you have permission to write to the image folder" = "check that you have permission to write to the image folder";
 "could not connect to the provider" = "could not connect to the provider";
 "could not encode the prompt" = "could not encode the prompt";
 "could not initialize the HTTP client" = "could not initialize the HTTP client";
 "free up space at the backlog location" = "free up space at the backlog location";
+"free up space at the image location" = "free up space at the image location";
 "imagesDir must not be empty" = "imagesDir must not be empty";
 "lemma must not be empty" = "lemma must not be empty";
 "model must not be empty" = "model must not be empty";
@@ -88,6 +92,7 @@
 "the backlog location does not exist" = "the backlog location does not exist";
 "the completion envelope is not valid JSON" = "the completion envelope is not valid JSON";
 "the first choice has no message content" = "the first choice has no message content";
+"the image location could not be accessed" = "the image location could not be accessed";
 "the request could not be sent" = "the request could not be sent";
 "the request timed out" = "the request timed out";
 "word must not be empty" = "word must not be empty";

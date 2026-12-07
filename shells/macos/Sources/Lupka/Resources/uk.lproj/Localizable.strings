@@ -7,6 +7,7 @@
 "Authorize Translation" = "Дозволити переклад";
 "Backlog saving is not configured yet." = "Збереження до списку слів ще не налаштовано.";
 "Close" = "Закрити";
+"Could not save the backlog image: %@" = "Не вдалося зберегти знімок для списку слів: %@";
 "Could not save to the backlog: %@" = "Не вдалося зберегти до списку слів: %@";
 "Drag %@ into the privacy list" = "Перетягніть %@ до списку дозволів";
 "Drag up" = "Перетягніть угору";
@@ -61,6 +62,7 @@
 "Turn on Lupka in the list or click + to add it. Capture runs only for lookup and OCR stays on your Mac. Drag-and-drop is available in the packaged Lupka.app." = "Увімкніть Lupka у списку або натисніть «+», щоб додати програму. Екран захоплюється лише під час пошуку слова, а текст розпізнається на вашому Mac. Перетягування доступне в програмі Lupka.app.";
 "Turn on Lupka in the list or click + to add it. You can also drag Lupka into the list above. Capture runs only for lookup and OCR stays on your Mac." = "Увімкніть Lupka у списку або натисніть «+», щоб додати програму. Можна також перетягнути Lupka до списку вище. Екран захоплюється лише під час пошуку слова, а текст розпізнається на вашому Mac.";
 "Welcome to Lupka" = "Вітаємо в Lupka";
+"a file or folder already exists at the image location" = "за цим шляхом уже існує файл або папка";
 "apiKey must not be empty" = "укажіть ключ API";
 "backlog path must include a filename" = "укажіть ім’я файлу у шляху до списку слів";
 "backlog path must not be empty" = "укажіть шлях до списку слів";
@@ -71,10 +73,12 @@
 "check that you have permission to read and write the backlog file" = "перевірте права на читання й запис файлу списку слів";
 "check that you have permission to read the backlog file" = "перевірте права на читання файлу списку слів";
 "check that you have permission to write to the backlog location" = "перевірте права на запис за шляхом до списку слів";
+"check that you have permission to write to the image folder" = "перевірте права на запис до папки зображень";
 "could not connect to the provider" = "не вдалося підключитися до постачальника";
 "could not encode the prompt" = "не вдалося підготувати запит";
 "could not initialize the HTTP client" = "не вдалося запустити клієнт HTTP";
 "free up space at the backlog location" = "звільніть місце на диску зі списком слів";
+"free up space at the image location" = "звільніть місце на диску з папкою зображень";
 "imagesDir must not be empty" = "укажіть папку для зображень";
 "lemma must not be empty" = "укажіть початкову форму слова";
 "model must not be empty" = "укажіть модель";
@@ -88,6 +92,7 @@
 "the backlog location does not exist" = "шлях до списку слів не існує";
 "the completion envelope is not valid JSON" = "відповідь не є коректним JSON";
 "the first choice has no message content" = "перший варіант відповіді не містить тексту";
+"the image location could not be accessed" = "не вдалося отримати доступ до папки або файлу знімка";
 "the request could not be sent" = "не вдалося надіслати запит";
 "the request timed out" = "вичерпано час очікування";
 "word must not be empty" = "укажіть слово";

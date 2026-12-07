@@ -7,6 +7,7 @@
 "Authorize Translation" = "Zezwól na tłumaczenie";
 "Backlog saving is not configured yet." = "Zapisywanie na liście słów nie jest jeszcze skonfigurowane.";
 "Close" = "Zamknij";
+"Could not save the backlog image: %@" = "Nie można zapisać obrazu na liście słów: %@";
 "Could not save to the backlog: %@" = "Nie można zapisać na liście słów: %@";
 "Drag %@ into the privacy list" = "Przeciągnij %@ na listę uprawnień";
 "Drag up" = "Przeciągnij w górę";
@@ -61,6 +62,7 @@
 "Turn on Lupka in the list or click + to add it. Capture runs only for lookup and OCR stays on your Mac. Drag-and-drop is available in the packaged Lupka.app." = "Włącz Lupkę na liście lub kliknij +, aby ją dodać. Ekran jest przechwytywany tylko podczas sprawdzania słów, a tekst jest rozpoznawany na Macu. Przeciąganie działa w aplikacji Lupka.app.";
 "Turn on Lupka in the list or click + to add it. You can also drag Lupka into the list above. Capture runs only for lookup and OCR stays on your Mac." = "Włącz Lupkę na liście lub kliknij +, aby ją dodać. Możesz też przeciągnąć Lupkę na listę powyżej. Ekran jest przechwytywany tylko podczas sprawdzania słów, a tekst jest rozpoznawany na Macu.";
 "Welcome to Lupka" = "Witaj w Lupce";
+"a file or folder already exists at the image location" = "w tym miejscu istnieje już plik lub folder";
 "apiKey must not be empty" = "podaj klucz API";
 "backlog path must include a filename" = "podaj nazwę pliku w ścieżce listy słów";
 "backlog path must not be empty" = "podaj ścieżkę do listy słów";
@@ -71,10 +73,12 @@
 "check that you have permission to read and write the backlog file" = "sprawdź, czy masz uprawnienia do odczytu i zapisu pliku listy słów";
 "check that you have permission to read the backlog file" = "sprawdź, czy masz uprawnienia do odczytu pliku listy słów";
 "check that you have permission to write to the backlog location" = "sprawdź, czy masz uprawnienia do zapisu w miejscu przechowywania listy słów";
+"check that you have permission to write to the image folder" = "sprawdź, czy masz uprawnienia do zapisu w folderze obrazów";
 "could not connect to the provider" = "nie udało się połączyć z dostawcą";
 "could not encode the prompt" = "nie udało się przygotować żądania";
 "could not initialize the HTTP client" = "nie udało się uruchomić klienta HTTP";
 "free up space at the backlog location" = "zwolnij miejsce na dysku, na którym jest lista słów";
+"free up space at the image location" = "zwolnij miejsce na dysku, na którym jest folder obrazów";
 "imagesDir must not be empty" = "podaj folder obrazów";
 "lemma must not be empty" = "podaj formę podstawową słowa";
 "model must not be empty" = "podaj model";
@@ -88,6 +92,7 @@
 "the backlog location does not exist" = "ścieżka do listy słów nie istnieje";
 "the completion envelope is not valid JSON" = "odpowiedź nie jest poprawnym JSON-em";
 "the first choice has no message content" = "pierwszy wariant odpowiedzi nie zawiera tekstu";
+"the image location could not be accessed" = "nie udało się uzyskać dostępu do pliku lub folderu obrazu";
 "the request could not be sent" = "nie udało się wysłać żądania";
 "the request timed out" = "upłynął limit czasu";
 "word must not be empty" = "podaj słowo";

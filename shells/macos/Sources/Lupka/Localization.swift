@@ -65,6 +65,10 @@ enum L10n {
         case SinkError.InvalidEncoding(let path):
             let reason = localized("the backlog file is not valid UTF-8", in: resources)
             return backlogError("\(reason) (\(path))", in: resources)
+        case let imageError as BacklogImageFileError:
+            let reason = localized(imageIOReason(for: imageError.underlying), in: resources)
+            let detail = "\(reason) (\(imageError.path), \(imageError.underlying.code))"
+            return String(format: localized("Could not save the backlog image: %@", in: resources), detail)
         default:
             return error.localizedDescription
         }
@@ -92,6 +96,35 @@ enum L10n {
         default:
             "the backlog file could not be accessed"
         }
+    }
+
+    private static func imageIOReason(for error: NSError) -> String {
+        if error.domain == NSCocoaErrorDomain {
+            switch CocoaError.Code(rawValue: error.code) {
+            case .fileWriteFileExists:
+                return "a file or folder already exists at the image location"
+            case .fileWriteNoPermission, .fileWriteVolumeReadOnly:
+                return "check that you have permission to write to the image folder"
+            case .fileWriteOutOfSpace:
+                return "free up space at the image location"
+            default:
+                break
+            }
+        }
+        let underlying = error.userInfo[NSUnderlyingErrorKey] as? NSError ?? error
+        if underlying.domain == NSPOSIXErrorDomain {
+            switch underlying.code {
+            case Int(EACCES), Int(EPERM), Int(EROFS):
+                return "check that you have permission to write to the image folder"
+            case Int(ENOSPC), Int(EDQUOT):
+                return "free up space at the image location"
+            case Int(EEXIST), Int(ENOTDIR):
+                return "a file or folder already exists at the image location"
+            default:
+                break
+            }
+        }
+        return "the image location could not be accessed"
     }
 
     private static func backlogError(_ detail: String, in resources: Bundle) -> String {
