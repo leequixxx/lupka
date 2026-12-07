@@ -9,9 +9,23 @@ enum L10n {
         ("be", "Беларуская"), ("pl", "Polski"), ("es", "Español"),
     ]
 
-    static func resourceBundle(for language: String?) -> Bundle {
-        guard let language, languages.contains(where: { $0.0 == language }),
-              let url = bundle.url(forResource: language, withExtension: "lproj"),
+    static var preferredLanguage: String? { UserDefaults.standard.string(forKey: languagePreference) }
+
+    static func resourceBundle(
+        for language: String?,
+        systemPreferences: [String] = Locale.preferredLanguages
+    ) -> Bundle {
+        let supported = languages.map { $0.0 }
+        let selected: String
+        if let language, supported.contains(language) {
+            selected = language
+        } else if bundle == .main {
+            return bundle
+        } else {
+            // A SwiftPM executable has no localized main bundle to negotiate on behalf of its resources.
+            selected = Bundle.preferredLocalizations(from: supported, forPreferences: systemPreferences).first ?? "en"
+        }
+        guard let url = bundle.url(forResource: selected, withExtension: "lproj"),
               let localizedBundle = Bundle(url: url) else {
             return bundle
         }

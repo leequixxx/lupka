@@ -19,11 +19,21 @@ func eachInterfaceLanguageHasACompleteCatalog() throws {
 
 @Test
 func interfaceLanguageOverrideUsesTheRequestedBundle() {
-    let polish = L10n.resourceBundle(for: "pl")
+    let polish = L10n.resourceBundle(for: "pl", systemPreferences: ["ru"])
     #expect(polish.localizedString(forKey: "Welcome to Lupka", value: nil, table: nil) == "Witaj w Lupce")
-    #expect(L10n.resourceBundle(for: nil) == L10n.bundle)
-    #expect(L10n.resourceBundle(for: "ja") == L10n.bundle)
     #expect(L10n.bundle.developmentLocalization == "en")
+}
+
+@Test
+func swiftPMUsesSupportedSystemPreferencesAndFallsBackToEnglish() {
+    let key = "Welcome to Lupka"
+    let spanish = L10n.resourceBundle(for: nil, systemPreferences: ["es-MX"])
+    let polish = L10n.resourceBundle(for: "ja", systemPreferences: ["ja", "pl"])
+    let english = L10n.resourceBundle(for: nil, systemPreferences: ["ja"])
+
+    #expect(spanish.localizedString(forKey: key, value: nil, table: nil) == "Te damos la bienvenida a Lupka")
+    #expect(polish.localizedString(forKey: key, value: nil, table: nil) == "Witaj w Lupce")
+    #expect(english.localizedString(forKey: key, value: nil, table: nil) == key)
 }
 
 @Test @MainActor
