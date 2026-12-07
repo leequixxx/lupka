@@ -2,6 +2,10 @@ import AppKit
 
 @MainActor
 final class WelcomeViewController: NSViewController {
+    private static let width: CGFloat = 540
+    private static let inset: CGFloat = 28
+    static var contentWidth: CGFloat { width - 2 * inset }
+
     struct Step: Equatable {
         let title: String
         let subtitle: String
@@ -75,7 +79,7 @@ final class WelcomeViewController: NSViewController {
             wrappingLabelWithString: L10n.text("Set up screen access to translate words under your pointer. Models, translators, and application-specific settings will be available later.")
         )
         subtitle.textColor = .secondaryLabelColor
-        subtitle.preferredMaxLayoutWidth = 480
+        subtitle.preferredMaxLayoutWidth = Self.contentWidth
 
         stepViews = Self.steps.enumerated().map { index, step in
             let isCompleted = index == 0 && isScreenRecordingGranted
@@ -84,6 +88,7 @@ final class WelcomeViewController: NSViewController {
                 number: index + 1,
                 title: step.title,
                 subtitle: isCompleted ? L10n.text("Screen Recording is enabled.") : step.subtitle,
+                width: Self.contentWidth,
                 systemImageName: isCompleted ? "checkmark.circle.fill" : step.systemImageName,
                 isEnabled: isEnabled,
                 isCompleted: isCompleted,
@@ -115,14 +120,14 @@ final class WelcomeViewController: NSViewController {
         NSLayoutConstraint.activate([
             appIcon.widthAnchor.constraint(equalToConstant: 48),
             appIcon.heightAnchor.constraint(equalToConstant: 48),
-            stack.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 28),
-            stack.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -28),
-            stack.topAnchor.constraint(equalTo: root.topAnchor, constant: 28),
+            stack.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: Self.inset),
+            stack.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -Self.inset),
+            stack.topAnchor.constraint(equalTo: root.topAnchor, constant: Self.inset),
             footer.topAnchor.constraint(equalTo: stack.bottomAnchor, constant: 16),
             footer.leadingAnchor.constraint(greaterThanOrEqualTo: stack.leadingAnchor),
             footer.trailingAnchor.constraint(equalTo: stack.trailingAnchor),
-            footer.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -28),
-            root.widthAnchor.constraint(equalToConstant: 540),
+            footer.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -Self.inset),
+            root.widthAnchor.constraint(equalToConstant: Self.width),
         ])
         view = root
     }

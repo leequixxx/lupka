@@ -45,6 +45,35 @@ func welcomeLanguagePickerFitsInTheLowerRight() throws {
     #expect(abs(pickerFrame.maxX - stepFrame.maxX) < 2)
 }
 
+@Test(arguments: L10n.languages.map { $0.0 })
+@MainActor
+func welcomeApplicationsCardFitsLocalizedText(language: String) throws {
+    let strings = try catalog(for: language)
+    let title = try #require(strings["Set Up Applications"])
+    let subtitle = try #require(strings["Not available yet. Match apps by title or bundle ID and configure translators, capture, word selection, and context."])
+    let width = WelcomeViewController.contentWidth
+    let card = WelcomeStepView(
+        number: 4,
+        title: title,
+        subtitle: subtitle,
+        width: width,
+        systemImageName: "square.grid.2x2",
+        isEnabled: false,
+        isCompleted: false,
+        action: {}
+    )
+    card.widthAnchor.constraint(equalToConstant: width).isActive = true
+    card.frame.size = card.fittingSize
+    card.layoutSubtreeIfNeeded()
+
+    let label = card.textLabel
+    let cell = try #require(label.cell)
+    let requiredSize = cell.cellSize(forBounds: NSRect(x: 0, y: 0, width: label.bounds.width, height: 1_000))
+    #expect(label.bounds.height + 1 >= requiredSize.height)
+    #expect(label.frame.minY >= 11)
+    #expect(card.bounds.maxY - label.frame.maxY >= 11)
+}
+
 private func catalog(for code: String) throws -> [String: String] {
     let bundle = L10n.resourceBundle(for: code)
     let url = try #require(bundle.url(forResource: "Localizable", withExtension: "strings"))
