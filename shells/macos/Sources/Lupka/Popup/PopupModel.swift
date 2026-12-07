@@ -21,7 +21,7 @@ enum PopupInteractionError: LocalizedError {
     case backlogUnavailable
 
     var errorDescription: String? {
-        "Backlog saving is not configured yet."
+        L10n.text("Backlog saving is not configured yet.")
     }
 }
 
@@ -43,6 +43,7 @@ final class PopupModel: ObservableObject {
     private var authorizationHandler: AuthorizationHandler?
     private var screenRecordingSetup: (() -> Void)?
     private var errorDismissalTask: Task<Void, Never>?
+    private var displayedError: Error?
     private var isInvalidated = false
 
     init(
@@ -115,7 +116,17 @@ final class PopupModel: ObservableObject {
     }
 
     func showError(_ error: Error) {
-        showError(message: error.localizedDescription)
+        guard !isInvalidated else { return }
+        showError(message: L10n.message(for: error))
+        displayedError = error
+    }
+
+    func refreshLanguage() {
+        if case .error = state, let displayedError {
+            state = .error(L10n.message(for: displayedError))
+        } else {
+            objectWillChange.send()
+        }
     }
 
     func showScreenRecordingRequired(using setup: @escaping () -> Void) {
@@ -167,5 +178,6 @@ final class PopupModel: ObservableObject {
     private func invalidateErrorDismissal() {
         errorDismissalTask?.cancel()
         errorDismissalTask = nil
+        displayedError = nil
     }
 }

@@ -74,6 +74,18 @@ func popupOriginStaysInsideThePointerScreen() {
     #expect(origin.y == visibleFrame.minY + 8)
 }
 
+@Test
+func resizedPopupKeepsItsPositionUnlessItCrossesAnEdge() {
+    let visibleFrame = CGRect(x: -1_280, y: 25, width: 1_280, height: 875)
+    let size = CGSize(width: 360, height: 124)
+    let visibleOrigin = CGPoint(x: -500, y: 450)
+    let belowBottomEdge = CGPoint(x: -500, y: 10)
+
+    #expect(PopupPositioner.constrainedOrigin(visibleOrigin, panelSize: size, visibleFrame: visibleFrame) == visibleOrigin)
+    #expect(PopupPositioner.constrainedOrigin(belowBottomEdge, panelSize: size, visibleFrame: visibleFrame) ==
+        CGPoint(x: -500, y: 33))
+}
+
 @MainActor
 private func makePopupPanel(onClose: @escaping () -> Void = {}) -> PopupPanel {
     PopupPanel(

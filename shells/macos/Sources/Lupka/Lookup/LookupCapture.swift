@@ -77,6 +77,6 @@ enum LookupCaptureError: LocalizedError {
     case pointerDisplayNotCaptured
 
     var errorDescription: String? {
-        "The display under the pointer is not enabled for capture. Enable that display or move the pointer to an enabled display."
+        L10n.text("The display under the pointer is not enabled for capture. Enable that display or move the pointer to an enabled display.")
     }
 }

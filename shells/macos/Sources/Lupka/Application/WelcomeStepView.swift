@@ -13,6 +13,7 @@ final class WelcomeStepView: NSView {
         number: Int,
         title: String,
         subtitle: String,
+        width: CGFloat,
         systemImageName: String,
         isEnabled: Bool,
         isCompleted: Bool,
@@ -27,22 +28,30 @@ final class WelcomeStepView: NSView {
         layer?.borderWidth = 1
         layer?.cornerRadius = 10
         translatesAutoresizingMaskIntoConstraints = false
-        heightAnchor.constraint(equalToConstant: 76).isActive = true
+        heightAnchor.constraint(greaterThanOrEqualToConstant: 76).isActive = true
 
+        let horizontalInset: CGFloat = 16
+        let verticalInset: CGFloat = 12
+        let iconSize: CGFloat = 28
+        let iconSpacing: CGFloat = 14
         iconView.imageScaling = .scaleProportionallyUpOrDown
         iconView.translatesAutoresizingMaskIntoConstraints = false
         textLabel.isSelectable = false
         textLabel.translatesAutoresizingMaskIntoConstraints = false
+        textLabel.preferredMaxLayoutWidth = width - 2 * horizontalInset - iconSize - iconSpacing
+        textLabel.setContentCompressionResistancePriority(.required, for: .vertical)
         addSubview(iconView)
         addSubview(textLabel)
         NSLayoutConstraint.activate([
-            iconView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
+            iconView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: horizontalInset),
             iconView.centerYAnchor.constraint(equalTo: centerYAnchor),
-            iconView.widthAnchor.constraint(equalToConstant: 28),
-            iconView.heightAnchor.constraint(equalToConstant: 28),
-            textLabel.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: 14),
-            textLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
+            iconView.widthAnchor.constraint(equalToConstant: iconSize),
+            iconView.heightAnchor.constraint(equalToConstant: iconSize),
+            textLabel.leadingAnchor.constraint(equalTo: iconView.trailingAnchor, constant: iconSpacing),
+            textLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -horizontalInset),
             textLabel.centerYAnchor.constraint(equalTo: centerYAnchor),
+            textLabel.topAnchor.constraint(greaterThanOrEqualTo: topAnchor, constant: verticalInset),
+            textLabel.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: -verticalInset),
         ])
         update(
             subtitle: subtitle,
@@ -64,7 +73,8 @@ final class WelcomeStepView: NSView {
             window?.invalidateCursorRects(for: self)
         }
         setAccessibilityEnabled(isEnabled)
-        setAccessibilityLabel("\(number). \(title)\(isCompleted ? " — enabled" : "")")
+        let heading = "\(number). \(title)"
+        setAccessibilityLabel(isCompleted ? L10n.format("%@ — enabled", heading) : heading)
         alphaValue = isEnabled || isCompleted ? 1 : 0.55
         layer?.backgroundColor = isCompleted
             ? NSColor.systemGreen.withAlphaComponent(0.12).cgColor

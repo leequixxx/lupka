@@ -49,6 +49,21 @@ func guideHidesOnOtherSettingsPanesAfterIdentifyingRecordingPane() {
 }
 
 @Test @MainActor
+func guideRecognizesThePolishSettingsPaneRegardlessOfInterfaceLanguage() {
+    let locator = SystemSettingsWindowLocator()
+    let title: String
+    if #available(macOS 15.0, *) {
+        title = "Nagrywanie ekranu i\u{00A0}dźwięku systemowego"
+    } else {
+        title = "Nagrywanie ekranu"
+    }
+
+    #expect(locator.canShowGuide(windowTitle: title))
+    #expect(!locator.canShowGuide(windowTitle: "Wi-Fi"))
+    #expect(locator.canShowGuide(windowTitle: title))
+}
+
+@Test @MainActor
 func settingsLocatorSuppressesGuideUntilAuthenticationWindowCloses() {
     let settings = onscreenWindow(pid: 42, name: "System Settings", frame: CGRect(x: 50, y: 100, width: 800, height: 600))
     let promptFrame = CGRect(x: 220, y: 180, width: 380, height: 210)

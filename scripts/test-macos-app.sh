@@ -32,6 +32,9 @@ cleanup() {
 trap cleanup EXIT
 
 ditto "$app_dir" "$smoke_dir/Lupka.app"
+for language in en ru uk be pl es; do
+    plutil -lint "$smoke_dir/Lupka.app/Contents/Resources/$language.lproj/Localizable.strings" >/dev/null
+done
 LUPKA_DISABLE_ONBOARDING=1 "$relocated_executable" >"$stdout_log" 2>"$stderr_log" &
 pid=$!
 

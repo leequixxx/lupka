@@ -82,14 +82,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 @MainActor
 func presentError(_ error: Error) {
-    let message = error.localizedDescription
+    let message = L10n.message(for: error)
     writeToConsole("Error: \(message)", to: FileHandle.standardError)
 
     let alert = NSAlert()
     alert.alertStyle = .critical
     alert.messageText = "Lupka"
     alert.informativeText = message
-    alert.addButton(withTitle: "OK")
+    alert.addButton(withTitle: L10n.text("OK"))
     alert.runModal()
 }
 

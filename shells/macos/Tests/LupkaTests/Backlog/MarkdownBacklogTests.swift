@@ -61,6 +61,49 @@ func markdownBacklogSavesCroppedImageBeforeAppendingAndDeduplicates() throws {
 }
 
 @Test @MainActor
+func markdownBacklogReportsInvalidUTF8InTheChosenLanguage() throws {
+    let directory = try makeBacklogTestDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let backlogURL = directory.appendingPathComponent("Backlog.md")
+    try Data([0xFF, 0x0A]).write(to: backlogURL)
+    let backlog = MarkdownBacklog(backlogURL: backlogURL, imagesDirectoryURL: directory)
+
+    do {
+        _ = try backlog.contains(lemma: "target")
+        Issue.record("Expected an encoding error for the Markdown backlog.")
+    } catch SinkError.InvalidEncoding(let path) {
+        #expect(path == backlogURL.path)
+        let error = SinkError.InvalidEncoding(path: path)
+        #expect(L10n.message(for: error, language: "pl").contains("nieprawidłowym kodowaniu UTF-8"))
+    }
+}
+
+@Test @MainActor
+func markdownBacklogLocalizesAFileBlockingTheImageDirectory() throws {
+    let directory = try makeBacklogTestDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let backlogURL = directory.appendingPathComponent("Backlog.md")
+    let imagesURL = directory.appendingPathComponent("Images")
+    try Data().write(to: imagesURL)
+    let backlog = MarkdownBacklog(backlogURL: backlogURL, imagesDirectoryURL: imagesURL)
+    let capture = try makeBacklogCapture()
+    let selection = WordSelection(
+        target: RecognizedWord(text: "target", boundingBox: CGRect(x: 20, y: 20, width: 30, height: 10), displayID: 7),
+        sourceLine: "target"
+    )
+    let translation = Translation(lemma: "target", translation: "cel", partOfSpeech: "noun", note: "")
+
+    do {
+        _ = try backlog.save(capture: capture, selection: selection, translation: translation)
+        Issue.record("Expected image saving to fail when the folder path is a file.")
+    } catch let error as BacklogImageFileError {
+        #expect(error.path == imagesURL.path)
+        #expect(L10n.message(for: error, language: "pl").contains("w tym miejscu istnieje już plik lub folder"))
+    }
+    #expect(!FileManager.default.fileExists(atPath: backlogURL.path))
+}
+
+@Test @MainActor
 func markdownBacklogDoesNotWriteAnEntryWhenTheOriginalFrameIsUnavailable() throws {
     let directory = try makeBacklogTestDirectory()
     defer { try? FileManager.default.removeItem(at: directory) }

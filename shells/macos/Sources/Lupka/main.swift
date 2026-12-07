@@ -60,11 +60,6 @@ let screenRecordingGuide = ScreenRecordingGuideController(
     appURL: installedAppURL,
     onError: presentError
 )
-let welcomeController = WelcomeWindowController(
-    onScreenRecordingSetup: screenRecordingGuide.show,
-    isScreenRecordingGranted: screenCapturePermission.hasAccess,
-    onScreenRecordingGranted: screenRecordingGuide.close
-)
 let popupController = PopupController(
     saveHandler: { capture, selection, translation in
         try backlog.save(capture: capture, selection: selection, translation: translation)
@@ -73,6 +68,15 @@ let popupController = PopupController(
         (try? backlog.contains(lemma: lemma)) ?? false
     },
     onScreenRecordingSetup: screenRecordingGuide.show
+)
+let welcomeController = WelcomeWindowController(
+    onScreenRecordingSetup: screenRecordingGuide.show,
+    isScreenRecordingGranted: screenCapturePermission.hasAccess,
+    onScreenRecordingGranted: screenRecordingGuide.close,
+    onLanguageChange: {
+        popupController.refreshLanguage()
+        screenRecordingGuide.refreshLanguage()
+    }
 )
 let coordinator = LookupCoordinator(
     capturer: ScreenCaptureService(permission: screenCapturePermission),

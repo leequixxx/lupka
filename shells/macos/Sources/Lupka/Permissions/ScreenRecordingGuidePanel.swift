@@ -11,7 +11,7 @@ final class ScreenRecordingGuidePanel: NSPanel {
             backing: .buffered,
             defer: true
         )
-        title = "Lupka Screen Recording"
+        title = L10n.text("Lupka Screen Recording")
         self.contentViewController = contentViewController
         isFloatingPanel = true
         becomesKeyOnlyIfNeeded = false

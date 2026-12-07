@@ -59,7 +59,9 @@ final class SystemSettingsWindowLocator {
 
     func canShowGuide(windowTitle: String?) -> Bool {
         guard let windowTitle, !windowTitle.isEmpty else { return true }
-        if windowTitle == ScreenRecordingInstructions.current.paneTitle {
+        if ScreenRecordingInstructions.settingsPaneTitles.contains(
+            ScreenRecordingInstructions.normalizePaneTitle(windowTitle)
+        ) {
             hasIdentifiedRecordingPane = true
             return true
         }

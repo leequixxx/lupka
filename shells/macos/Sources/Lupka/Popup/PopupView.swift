@@ -12,7 +12,7 @@ struct PopupView: View {
                     Image(systemName: "xmark")
                 }
                 .buttonStyle(.borderless)
-                .accessibilityLabel("Close")
+                .accessibilityLabel(L10n.text("Close"))
             }
 
             if let translation = model.translation {
@@ -67,15 +67,15 @@ struct PopupView: View {
             HStack(spacing: 8) {
                 ProgressView()
                     .controlSize(.small)
-                Text("Translating…")
+                Text(L10n.text("Translating…"))
                     .foregroundStyle(.secondary)
             }
         case .authorizationRequired:
             VStack(alignment: .leading, spacing: 8) {
-                Text("Lupka needs your permission to read the provider key from Keychain.")
+                Text(L10n.text("Lupka needs your permission to read the provider key from Keychain."))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Button("Authorize Translation") {
+                Button(L10n.text("Authorize Translation")) {
                     Task {
                         await model.authorizeTranslation()
                     }
@@ -83,14 +83,14 @@ struct PopupView: View {
             }
         case .screenRecordingRequired:
             VStack(alignment: .leading, spacing: 8) {
-                Text("Allow Lupka to record the screen to look up words.")
+                Text(L10n.text("Allow Lupka to record the screen to look up words."))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Button("Open System Settings", action: model.openScreenRecordingSettings)
+                Button(L10n.text("Open System Settings"), action: model.openScreenRecordingSettings)
             }
         case .translated:
             HStack {
-                Button("＋ Add to backlog") {
+                Button(L10n.text("＋ Add to backlog")) {
                     Task {
                         await model.save()
                     }
@@ -102,10 +102,10 @@ struct PopupView: View {
                 }
             }
         case .saved:
-            Label("Saved", systemImage: "checkmark.circle.fill")
+            Label(L10n.text("Saved"), systemImage: "checkmark.circle.fill")
                 .foregroundStyle(.green)
         case .alreadySaved:
-            Label("In backlog", systemImage: "checkmark.circle.fill")
+            Label(L10n.text("In backlog"), systemImage: "checkmark.circle.fill")
                 .foregroundStyle(.green)
         case .error(let message):
             Text(message)

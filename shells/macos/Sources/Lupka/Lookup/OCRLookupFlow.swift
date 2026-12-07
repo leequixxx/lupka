@@ -8,9 +8,9 @@ enum OCRLookupError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .noWordUnderPointer:
-            "No word was found under the pointer. Move the pointer over a word and try again."
+            L10n.text("No word was found under the pointer. Move the pointer over a word and try again.")
         case .translationUnavailable:
-            "Translation is not configured. Set the OpenAI-compatible provider settings and try again."
+            L10n.text("Translation is not configured. Set the OpenAI-compatible provider settings and try again.")
         }
     }
 }

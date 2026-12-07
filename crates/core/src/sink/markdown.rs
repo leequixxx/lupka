@@ -29,7 +29,7 @@ impl Sink for MarkdownSink {
             return Ok(false);
         };
         for line in BufReader::new(file).lines() {
-            let line = line.map_err(|error| super::io_error(&self.path, error))?;
+            let line = line.map_err(|error| super::read_text_error(&self.path, error))?;
             if lemma_matches(&line, lemma) {
                 return Ok(true);
             }
@@ -60,7 +60,7 @@ impl Sink for MarkdownSink {
             single_line(&entry.translation),
             image_suffix
         )
-        .map_err(|error| super::io_error(&self.path, error))?;
+        .map_err(|error| super::write_error(&self.path, error))?;
         Ok(AddOutcome::Added)
     }
 }

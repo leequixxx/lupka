@@ -13,15 +13,20 @@ enum BacklogImageError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .displayNotCaptured:
-            "The captured frame for the selected word is no longer available."
+            L10n.text("The captured frame for the selected word is no longer available.")
         case .cropFailed:
-            "Lupka could not crop the selected word from the captured frame."
+            L10n.text("Lupka could not crop the selected word from the captured frame.")
         case .pngDestinationUnavailable:
-            "Lupka could not prepare the backlog image for writing."
+            L10n.text("Lupka could not prepare the backlog image for writing.")
         case .pngWriteFailed:
-            "Lupka could not write the backlog image."
+            L10n.text("Lupka could not write the backlog image.")
         }
     }
+}
+
+struct BacklogImageFileError: Error {
+    let path: String
+    let underlying: NSError
 }
 
 @MainActor
@@ -127,14 +132,12 @@ private enum BacklogImageWriter {
             lemma: lemma
         )
         let imageURL = URL(fileURLWithPath: imagePath)
-        try FileManager.default.createDirectory(
-            at: imageURL.deletingLastPathComponent(),
-            withIntermediateDirectories: true
-        )
-        let temporaryURL = imageURL.deletingLastPathComponent().appendingPathComponent(
+        let directory = imageURL.deletingLastPathComponent()
+        let temporaryURL = directory.appendingPathComponent(
             ".\(imageURL.lastPathComponent).\(UUID().uuidString).tmp"
         )
         do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             guard let destination = CGImageDestinationCreateWithURL(
                 temporaryURL as CFURL,
                 UTType.png.identifier as CFString,
@@ -151,7 +154,10 @@ private enum BacklogImageWriter {
             return imagePath
         } catch {
             try? FileManager.default.removeItem(at: temporaryURL)
-            throw error
+            if error is BacklogImageError { throw error }
+            let underlying = error as NSError
+            let path = underlying.userInfo[NSFilePathErrorKey] as? String ?? imagePath
+            throw BacklogImageFileError(path: path, underlying: underlying)
         }
     }
 }

@@ -10,7 +10,7 @@ enum ScreenRecordingGuideError: LocalizedError {
     case settingsUnavailable
 
     var errorDescription: String? {
-        "Lupka could not open Privacy & Security. Open System Settings manually and select Screen Recording."
+        L10n.text("Lupka could not open the screen recording settings. Open System Settings and look for the permission that lets apps record the screen.")
     }
 }
 
@@ -47,6 +47,16 @@ final class ScreenRecordingGuideController: ScreenRecordingGuiding {
 
     var isVisible: Bool {
         window?.isVisible == true
+    }
+
+    func refreshLanguage() {
+        guard let window else { return }
+        let controller = makeViewController()
+        window.title = L10n.text("Lupka Screen Recording")
+        window.contentViewController = controller
+        viewController = controller
+        controller.render(model)
+        updateVisibility()
     }
 
     func show() {
@@ -175,7 +185,13 @@ final class ScreenRecordingGuideController: ScreenRecordingGuiding {
         guard window == nil else {
             return
         }
-        let viewController = ScreenRecordingGuideViewController(
+        let controller = makeViewController()
+        viewController = controller
+        window = ScreenRecordingGuidePanel(contentViewController: controller)
+    }
+
+    private func makeViewController() -> ScreenRecordingGuideViewController {
+        ScreenRecordingGuideViewController(
             appURL: appURL,
             actions: ScreenRecordingGuideViewController.Actions(
                 close: { [weak self] in self?.close() },
@@ -183,7 +199,5 @@ final class ScreenRecordingGuideController: ScreenRecordingGuiding {
                 dragEnded: { [weak self] copied in self?.dragDidEnd(copied: copied) }
             )
         )
-        self.viewController = viewController
-        window = ScreenRecordingGuidePanel(contentViewController: viewController)
     }
 }

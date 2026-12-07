@@ -25,9 +25,9 @@ enum CarbonHotKeyError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case let .handlerInstallationFailed(status):
-            "Lupka could not install the Carbon hotkey handler (OSStatus \(status))."
+            L10n.format("Lupka could not install the Carbon hotkey handler (OSStatus %@).", String(status))
         case let .registrationFailed(status, displayName):
-            "Lupka could not register \(displayName) (OSStatus \(status)). Another application may already use this shortcut. Close the conflicting application and restart Lupka."
+            L10n.format("Lupka could not register %@ (OSStatus %@). Another application may already use this shortcut. Close the conflicting application and restart Lupka.", displayName, String(status))
         }
     }
 }

@@ -40,6 +40,20 @@ func popupShowsAllTranslationFieldsWhenTranslationArrives() {
 }
 
 @Test @MainActor
+func refreshingPopupLanguageKeepsTheCurrentTranslation() {
+    let selection = makePopupSelection()
+    let translation = makePopupTranslation()
+    let model = PopupModel(selection: selection)
+    model.showTranslation(translation)
+
+    model.refreshLanguage()
+
+    #expect(model.state == .translated)
+    #expect(model.selection == selection)
+    #expect(model.translation == translation)
+}
+
+@Test @MainActor
 func authorizationKeepsTheSelectionAndShowsTheTranslationAfterExplicitApproval() async {
     let model = PopupModel(selection: makePopupSelection())
     var authorizationCount = 0

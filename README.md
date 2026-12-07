@@ -75,6 +75,8 @@ Press **Control–Option–Space** to look up a word. Lupka requests only Screen
 
 If a lookup detects missing Screen Recording access, the translation popup offers **Open System Settings**. Selecting it opens the privacy pane with the attached guide. Lupka rechecks access during setup and closes the guide when access is granted. If macOS prompts for a restart, choose **Quit & Reopen**. Press **Control–Option–Space** again to start a new lookup.
 
+Lupka supports English, Russian, Ukrainian, Belarusian, Polish, and Spanish. It follows the macOS app language preference and falls back to English. Open **Lupka Setup…** from the menu bar and choose a language at the bottom right to switch immediately. **System Default** restores the macOS preference. This changes only the interface language.
+
 The privacy pane is **Screen Recording** on macOS 14 and **Screen & System Audio Recording** on current macOS versions. Terminal does not need access for a Finder launch: disable **Terminal** (or another previously used terminal) in the same list and leave it disabled.
 
 `make run` remains available for development. A direct terminal launch attributes Screen Recording to the terminal instead of Lupka and is not a substitute for validating the packaged app.
